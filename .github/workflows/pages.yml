@@ -1,4 +1,4 @@
-name: Publish interactive report
+name: Publish report and concept
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'examples/demo_report.html'
       - 'examples/demo_report_preview.svg'
+      - 'docs/concept/*.html'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +31,7 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Stage only public demo assets
+      - name: Stage only approved public HTML and preview
         shell: bash
         run: |
           set -euo pipefail
@@ -45,6 +46,22 @@ jobs:
           install -m 0644 "$report" "$site/examples/demo_report.html"
           install -m 0644 "$preview" "$site/examples/demo_report_preview.svg"
           install -m 0644 "$report" "$site/index.html"
+          concept=docs/concept
+          concepts=(
+            00_product_overview.html
+            01_product_concept.html
+            02_development_roadmap.html
+            03_promotion_and_monetization.html
+            04_linkedin_articles.html
+            05_architecture_principles.html
+          )
+          install -d "$site/docs/concept"
+          for file in "${concepts[@]}"; do
+            test -f "$concept/$file"
+            test ! -L "$concept/$file"
+            install -m 0644 "$concept/$file" "$site/docs/concept/$file"
+          done
+          install -m 0644 "$site/docs/concept/00_product_overview.html" "$site/docs/concept/index.html"
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v4

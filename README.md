@@ -68,6 +68,16 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 
 **Уже работает:** локальный импорт разрешённых JSON/JSONL-данных, исследованный офлайн-контур извлечения и подсчёта навыков на синтетике, повторное использование результатов. **Ближайшая интеграция:** [автоматизированные разрешённые источники](docs/vacancy_sources.md#13-automated-sources) («Работа России», SuperJob) и планируемый [почтовый адаптер уведомлений](docs/product_spec.md#email-adapter); официальный HH API остаётся HOLD, ручной импорт — резерв; независимый корпус оценки качества не блокирует разработку личного MVP. **В разработке:** автоматический сбор разрешённых вакансий, сравнение профилей и ролей, подбор вакансий, планы развития, LLM и MCP, формирование интерактивного отчёта. Подробности и проверки — в документации.
 
+### Концепция проекта
+
+[**Открыть концепцию в браузере**](https://ikonushok.github.io/career-market-intelligence/docs/concept/) — шесть связанных HTML-документов с идеей, архитектурой и планами развития:
+
+- [Идея продукта](https://ikonushok.github.io/career-market-intelligence/docs/concept/00_product_overview.html) · [Концепция и преимущества](https://ikonushok.github.io/career-market-intelligence/docs/concept/01_product_concept.html)
+- [Дорожная карта развития](https://ikonushok.github.io/career-market-intelligence/docs/concept/02_development_roadmap.html) · [Архитектурные принципы](https://ikonushok.github.io/career-market-intelligence/docs/concept/05_architecture_principles.html)
+- [Продвижение и монетизация](https://ikonushok.github.io/career-market-intelligence/docs/concept/03_promotion_and_monetization.html) · [План публикаций в LinkedIn](https://ikonushok.github.io/career-market-intelligence/docs/concept/04_linkedin_articles.html)
+
+### Техническая документация
+
 - [Дорожная карта](docs/roadmap.md) — развитие продукта
 - [Технический справочник](docs/cli_reference.md) — команды, параметры и проверки
 - [Архитектура](docs/project_arhitecture.md) · [Спецификация](docs/product_spec.md) · [Прогресс](docs/project_progress.md)

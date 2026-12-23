@@ -1,4 +1,4 @@
-# Private concept package and local bootstrap
+# Local original concept sources and bootstrap
 /00_product_overview.html
 /01_product_concept.html
 /02_development_roadmap.html
@@ -6,7 +6,16 @@
 /04_linkedin_articles.html
 /05_vibe_chatbot_architecture_transfer.html
 /career_market_intelligence_bootstrap.md
-/docs/concept/
+# Publish only the reviewed concept HTML files.
+/docs/concept/*
+!/docs/concept/00_product_overview.html
+!/docs/concept/01_product_concept.html
+!/docs/concept/02_development_roadmap.html
+!/docs/concept/03_promotion_and_monetization.html
+!/docs/concept/04_linkedin_articles.html
+!/docs/concept/05_architecture_principles.html
+/docs/concept/05_vibe_chatbot_architecture_transfer.html
+/docs/concept/career_market_intelligence_bootstrap.md
 # Local runtime/data
 .venv/
 venv/
