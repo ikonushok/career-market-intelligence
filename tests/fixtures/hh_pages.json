@@ -1,0 +1,9 @@
+[
+  {"found":3,"pages":2,"page":0,"per_page":2,"items":[
+    {"id":"h-1","name":"Synthetic AI Lead","description":"RAG","employer":{"name":"Mock One"},"area":{"name":"Russia"},"published_at":"2026-12-01T10:00:00+00:00"},
+    {"id":"h-2","name":"Synthetic ML Lead","description":"Python","employer":{"name":"Mock Two"},"area":{"name":"Russia"}}
+  ]},
+  {"found":3,"pages":2,"page":1,"per_page":2,"items":[
+    {"id":"h-3","name":"Synthetic AI Architect","description":"LLM","employer":{"name":"Mock Three"},"area":{"name":"Russia"}}
+  ]}
+]

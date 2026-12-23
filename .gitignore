@@ -1,0 +1,35 @@
+# Private concept package and local bootstrap
+/00_product_overview.html
+/01_product_concept.html
+/02_development_roadmap.html
+/03_promotion_and_monetization.html
+/04_linkedin_articles.html
+/05_vibe_chatbot_architecture_transfer.html
+/career_market_intelligence_bootstrap.md
+/docs/concept/
+# Local runtime/data
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+.idea/
+.DS_Store
+/data/
+/private/
+/artifacts/
+/library-read-*/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+/docs/local_environment.md

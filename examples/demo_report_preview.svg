@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920" role="img" aria-labelledby="title desc"><title id="title">Career Market Intelligence — демонстрационный карьерный отчёт</title><desc id="desc">Графическое превью ручного анализа реального обезличенного резюме автора и шести вакансий. Не статистика рынка и не скриншот.</desc>
+<rect x="0" y="0" width="1400" height="920" rx="0" fill="#f4f6f7"/>
+<rect x="38" y="24" width="40" height="40" rx="11" fill="#172b35"/>
+<rect x="48" y="46" width="5" height="9" rx="2" fill="#67d2bb"/>
+<rect x="56" y="40" width="5" height="15" rx="2" fill="#67d2bb"/>
+<rect x="64" y="34" width="5" height="21" rx="2" fill="#67d2bb"/>
+<text x="89" y="52" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#172b35" text-anchor="start">Career Market Intelligence</text>
+<text x="1362" y="49" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#60717a" text-anchor="end">КАРЬЕРНЫЙ ОТЧЁТ · ПРЕВЬЮ</text>
+<rect x="38" y="81" width="1324" height="42" rx="10" fill="#fff8e9" stroke="#e8d6b7"/>
+<text x="53" y="108" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#69420f" text-anchor="start">РЕАЛЬНЫЙ ПРИМЕР · Обезличенное резюме автора и 6 реальных вакансий · 23.12.2026 · Ручное демо</text>
+<rect x="38" y="139" width="1324" height="180" rx="20" fill="#173340"/>
+<text x="66" y="175" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#91c7c1" text-anchor="start">ПЕРСОНАЛЬНЫЙ КАРЬЕРНЫЙ АНАЛИЗ</text>
+<text x="66" y="223" font-family="Arial, sans-serif" font-size="37" font-weight="700" fill="#fff" text-anchor="start">AI Engineer или ML Team Lead?</text>
+<text x="66" y="257" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#d4e4e6" text-anchor="start">Что требуют работодатели, что уже есть в резюме</text>
+<text x="66" y="279" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#d4e4e6" text-anchor="start">и какие вакансии рассмотреть.</text>
+<text x="66" y="302" font-family="Arial, sans-serif" font-size="13" font-weight="500" fill="#d4e4e6" text-anchor="start">Россия · офис / гибрид / удалённо · зарплата не задана</text>
+<rect x="842" y="161" width="1" height="136" rx="0" fill="#49616b"/>
+<text x="866" y="178" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#97dbcf" text-anchor="start">ГЛАВНЫЙ ВЫВОД</text>
+<text x="866" y="215" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#fff" text-anchor="start">Сильная база ML-лидерства.</text>
+<text x="866" y="247" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#fff" text-anchor="start">Для AI — больше доказательств.</text>
+<text x="866" y="278" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#d4e4e6" text-anchor="start">Уточните практику LLM, RAG и MLOps.</text>
+<rect x="38" y="334" width="319" height="105" rx="13" fill="#fff" stroke="#dce4e7"/>
+<text x="54" y="360" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#60717a" text-anchor="start">Реальные вакансии</text>
+<text x="54" y="401" font-family="Arial, sans-serif" font-size="31" font-weight="700" fill="#172b35" text-anchor="start">6</text>
+<text x="54" y="424" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#60717a" text-anchor="start">3 AI / 3 ML и смежных</text>
+<rect x="373" y="334" width="319" height="105" rx="13" fill="#fff" stroke="#dce4e7"/>
+<text x="389" y="360" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#60717a" text-anchor="start">Подтверждённые в резюме</text>
+<text x="389" y="401" font-family="Arial, sans-serif" font-size="31" font-weight="700" fill="#087f78" text-anchor="start">4 / 8</text>
+<text x="389" y="424" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#60717a" text-anchor="start">из выбранных навыков</text>
+<rect x="708" y="334" width="319" height="105" rx="13" fill="#fff" stroke="#dce4e7"/>
+<text x="724" y="360" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#60717a" text-anchor="start">Приоритетные вакансии</text>
+<text x="724" y="401" font-family="Arial, sans-serif" font-size="31" font-weight="700" fill="#087f78" text-anchor="start">1 / 6</text>
+<text x="724" y="424" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#60717a" text-anchor="start">ещё 4 требуют уточнения</text>
+<rect x="1043" y="334" width="319" height="105" rx="13" fill="#fff" stroke="#dce4e7"/>
+<text x="1059" y="360" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#60717a" text-anchor="start">Подтверждённые пробелы</text>
+<text x="1059" y="401" font-family="Arial, sans-serif" font-size="31" font-weight="700" fill="#172b35" text-anchor="start">0</text>
+<text x="1059" y="424" font-family="Arial, sans-serif" font-size="12" font-weight="400" fill="#60717a" text-anchor="start">нет доказанных пробелов</text>
+<text x="38" y="477" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#172b35" text-anchor="start">Что требуют работодатели</text>
+<text x="38" y="500" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#60717a" text-anchor="start">Частоты по ручной подборке, не статистика рынка</text>
+<rect x="38" y="518" width="736" height="292" rx="16" fill="#fff" stroke="#dce4e7"/>
+<rect x="789" y="518" width="573" height="292" rx="16" fill="#fff" stroke="#dce4e7"/>
+<text x="59" y="552" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#172b35" text-anchor="start">Частота упоминаний — AI / LLM</text>
+<text x="59" y="574" font-family="Arial, sans-serif" font-size="13" font-weight="400" fill="#60717a" text-anchor="start">N = 3 · уникальные вакансии</text>
+<text x="59" y="600" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">Python</text>
+<rect x="208" y="589" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="589" width="406.0" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="600" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">100% · 3/3</text>
+<text x="59" y="625" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">Оценка моделей</text>
+<rect x="208" y="614" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="614" width="406.0" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="625" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">100% · 3/3</text>
+<text x="59" y="650" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">LLM</text>
+<rect x="208" y="639" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="639" width="406.0" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="650" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">100% · 3/3</text>
+<text x="59" y="675" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">Архитектура</text>
+<rect x="208" y="664" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="664" width="270.6666666666667" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="675" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67% · 2/3</text>
+<text x="59" y="700" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">RAG</text>
+<rect x="208" y="689" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="689" width="270.6666666666667" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="700" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67% · 2/3</text>
+<text x="59" y="725" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">AI-агенты</text>
+<rect x="208" y="714" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="714" width="270.6666666666667" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="725" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67% · 2/3</text>
+<text x="59" y="750" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">MLOps</text>
+<rect x="208" y="739" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="739" width="270.6666666666667" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="750" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67% · 2/3</text>
+<text x="59" y="775" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">Лидерство</text>
+<rect x="208" y="764" width="406" height="11" rx="5" fill="#e8eff0"/>
+<rect x="208" y="764" width="135.33333333333334" height="11" rx="5" fill="#087f78"/>
+<text x="748" y="775" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">33% · 1/3</text>
+<text x="810" y="552" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#172b35" text-anchor="start">AI или ML?</text>
+<rect x="810" y="567" width="9" height="9" rx="2" fill="#087f78"/>
+<text x="826" y="576" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="start">AI / LLM (3)</text>
+<rect x="950" y="567" width="9" height="9" rx="2" fill="#9eafbf"/>
+<text x="966" y="576" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="start">ML / MLOps (3)</text>
+<text x="810" y="612" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">LLM</text>
+<rect x="945" y="599" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="599" width="315.0" height="8" rx="4" fill="#087f78"/>
+<text x="1340" y="607" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">100%</text>
+<rect x="945" y="617" width="315" height="8" rx="4" fill="#e8eff0"/>
+<text x="1340" y="625" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">0%</text>
+<text x="810" y="661" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">RAG</text>
+<rect x="945" y="648" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="648" width="210.0" height="8" rx="4" fill="#087f78"/>
+<text x="1340" y="656" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67%</text>
+<rect x="945" y="666" width="315" height="8" rx="4" fill="#e8eff0"/>
+<text x="1340" y="674" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">0%</text>
+<text x="810" y="710" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">MLOps</text>
+<rect x="945" y="697" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="697" width="210.0" height="8" rx="4" fill="#087f78"/>
+<text x="1340" y="705" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67%</text>
+<rect x="945" y="715" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="715" width="210.0" height="8" rx="4" fill="#9eafbf"/>
+<text x="1340" y="723" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67%</text>
+<text x="810" y="759" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#172b35" text-anchor="start">Оценка моделей</text>
+<rect x="945" y="746" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="746" width="315.0" height="8" rx="4" fill="#087f78"/>
+<text x="1340" y="754" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">100%</text>
+<rect x="945" y="764" width="315" height="8" rx="4" fill="#e8eff0"/>
+<rect x="945" y="764" width="210.0" height="8" rx="4" fill="#9eafbf"/>
+<text x="1340" y="772" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#60717a" text-anchor="end">67%</text>
+<text x="38" y="842" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#172b35" text-anchor="start">Матрица профиля · фильтры по статусу</text>
+<rect x="38" y="854" width="175" height="32" rx="8" fill="#dcf2ea"/>
+<text x="50" y="875" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#0a665b" text-anchor="start">4 подтверждено</text>
+<rect x="222" y="854" width="166" height="32" rx="8" fill="#e5f0f8"/>
+<text x="234" y="875" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#1f5e83" text-anchor="start">1 не отражено</text>
+<rect x="397" y="854" width="225" height="32" rx="8" fill="#fff3dc"/>
+<text x="409" y="875" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#a56512" text-anchor="start">2 мало доказательств</text>
+<rect x="631" y="854" width="142" height="32" rx="8" fill="#faeaea"/>
+<text x="643" y="875" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#a03e3e" text-anchor="start">0 пробелов</text>
+<rect x="782" y="854" width="154" height="32" rx="8" fill="#edf1f3"/>
+<text x="794" y="875" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#526772" text-anchor="start">1 неизвестно</text>
+<text x="1362" y="873" font-family="Arial, sans-serif" font-size="12" font-weight="500" fill="#60717a" text-anchor="end">Откройте отчёт, чтобы проверить вакансии и фильтровать навыки</text>
+</svg>

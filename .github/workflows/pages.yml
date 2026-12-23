@@ -1,0 +1,67 @@
+name: Publish interactive report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'examples/demo_report.html'
+      - 'examples/demo_report_preview.svg'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Stage only public demo assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="${RUNNER_TEMP}/cmi-pages"
+          report=examples/demo_report.html
+          preview=examples/demo_report_preview.svg
+          test -f "$report"
+          test ! -L "$report"
+          test -f "$preview"
+          test ! -L "$preview"
+          install -d "$site/examples"
+          install -m 0644 "$report" "$site/examples/demo_report.html"
+          install -m 0644 "$preview" "$site/examples/demo_report_preview.svg"
+          install -m 0644 "$report" "$site/index.html"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/cmi-pages
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,98 @@
+{
+  "b118a127c194ac96b00352852fe66ad10464e1d9100297c1b92e24c70da3e106": {
+    "relevance": "relevant",
+    "mentions": [
+      {
+        "label": "Python",
+        "quote": "Python",
+        "start": 19,
+        "end": 25,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      },
+      {
+        "label": "model evaluation",
+        "quote": "model evaluation",
+        "start": 27,
+        "end": 43,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      },
+      {
+        "label": "CI/CD",
+        "quote": "CI/CD",
+        "start": 48,
+        "end": 53,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      }
+    ]
+  },
+  "92f23bb0f11039475bc1cf017d9ef58d63743a9303db67638678d2845aaab7ee": {
+    "relevance": "relevant",
+    "mentions": [
+      {
+        "label": "RAG",
+        "quote": "RAG",
+        "start": 20,
+        "end": 23,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      },
+      {
+        "label": "Python",
+        "quote": "Python",
+        "start": 25,
+        "end": 31,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      },
+      {
+        "label": "evaluation",
+        "quote": "evaluation",
+        "start": 33,
+        "end": 43,
+        "category": "technical",
+        "requirement_level": "required",
+        "polarity": "positive"
+      },
+      {
+        "label": "team leadership",
+        "quote": "team leadership",
+        "start": 48,
+        "end": 63,
+        "category": "management",
+        "requirement_level": "required",
+        "polarity": "positive"
+      }
+    ]
+  },
+  "bc35211f8650f8017245ae282a29dcb84050bea847e49bd77e9a0a7c618f6279": {
+    "relevance": "relevant",
+    "mentions": [
+      {
+        "label": "agent tools",
+        "quote": "agent tools",
+        "start": 7,
+        "end": 18,
+        "category": "technical",
+        "requirement_level": "unknown",
+        "polarity": "positive"
+      },
+      {
+        "label": "APIs",
+        "quote": "APIs",
+        "start": 66,
+        "end": 70,
+        "category": "technical",
+        "requirement_level": "preferred",
+        "polarity": "positive"
+      }
+    ]
+  }
+}

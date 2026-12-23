@@ -1,0 +1,3029 @@
+{
+  "protocol": "extraction-development-v1",
+  "scope": "synthetic_development_only_not_independent_or_holdout",
+  "input_sha256": "1523fb47e5a42ed93487cd2c6f76fa992f619c8a979040528cf514ae3eaea45a",
+  "provider_id": "dictionary",
+  "mode": "synthetic_lexical",
+  "model_version": "lexical-rules-v1",
+  "prompt_version": "none",
+  "config_fingerprint": "e57f57880c8cfe356ad960b7f8ef0acb2885fa794fe69f9af2b82417f2c61a28",
+  "taxonomy_version": "leadership-taxonomy-dev-v1",
+  "taxonomy_fingerprint": "cd87a6286b8a0f642d6d14b1b18bfd132175b5d1707ddf89513def174ea50846",
+  "max_calls": 40,
+  "provider_calls": 40,
+  "llm_calls": 0,
+  "tokens": null,
+  "cost": null,
+  "overall": {
+    "cases": 40,
+    "processed": 40,
+    "errors": 0,
+    "not_processed": 0,
+    "relevance": {
+      "tp": 26,
+      "fp": 4,
+      "fn": 2,
+      "precision": 0.8666666666666667,
+      "recall": 0.9285714285714286,
+      "f1": 0.896551724137931
+    },
+    "skills": {
+      "tp": 48,
+      "fp": 0,
+      "fn": 7,
+      "precision": 1.0,
+      "recall": 0.8727272727272727,
+      "f1": 0.9320388349514563
+    },
+    "attributed_skills": {
+      "tp": 51,
+      "fp": 6,
+      "fn": 13,
+      "precision": 0.8947368421052632,
+      "recall": 0.796875,
+      "f1": 0.8429752066115702
+    },
+    "relevance_confusion": {
+      "relevant": {
+        "relevant": 26,
+        "irrelevant": 2,
+        "unknown": 0,
+        "error": 0,
+        "not_processed": 0
+      },
+      "irrelevant": {
+        "relevant": 2,
+        "irrelevant": 6,
+        "unknown": 0,
+        "error": 0,
+        "not_processed": 0
+      },
+      "unknown": {
+        "relevant": 2,
+        "irrelevant": 2,
+        "unknown": 0,
+        "error": 0,
+        "not_processed": 0
+      }
+    },
+    "accepted_quotes": 57,
+    "citation_failures": 0,
+    "exact_quote_rate_on_accepted": 1.0
+  },
+  "by_role": {
+    "AI Engineering Leadership": {
+      "cases": 20,
+      "processed": 20,
+      "errors": 0,
+      "not_processed": 0,
+      "relevance": {
+        "tp": 13,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.8666666666666667,
+        "recall": 0.9285714285714286,
+        "f1": 0.896551724137931
+      },
+      "skills": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.9230769230769231
+      },
+      "attributed_skills": {
+        "tp": 25,
+        "fp": 3,
+        "fn": 7,
+        "precision": 0.8928571428571429,
+        "recall": 0.78125,
+        "f1": 0.8333333333333334
+      },
+      "relevance_confusion": {
+        "relevant": {
+          "relevant": 13,
+          "irrelevant": 1,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        },
+        "irrelevant": {
+          "relevant": 1,
+          "irrelevant": 3,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        },
+        "unknown": {
+          "relevant": 1,
+          "irrelevant": 1,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        }
+      },
+      "accepted_quotes": 28,
+      "citation_failures": 0,
+      "exact_quote_rate_on_accepted": 1.0
+    },
+    "ML Engineering Leadership": {
+      "cases": 20,
+      "processed": 20,
+      "errors": 0,
+      "not_processed": 0,
+      "relevance": {
+        "tp": 13,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.8666666666666667,
+        "recall": 0.9285714285714286,
+        "f1": 0.896551724137931
+      },
+      "skills": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.8888888888888888,
+        "f1": 0.9411764705882353
+      },
+      "attributed_skills": {
+        "tp": 26,
+        "fp": 3,
+        "fn": 6,
+        "precision": 0.896551724137931,
+        "recall": 0.8125,
+        "f1": 0.8524590163934426
+      },
+      "relevance_confusion": {
+        "relevant": {
+          "relevant": 13,
+          "irrelevant": 1,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        },
+        "irrelevant": {
+          "relevant": 1,
+          "irrelevant": 3,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        },
+        "unknown": {
+          "relevant": 1,
+          "irrelevant": 1,
+          "unknown": 0,
+          "error": 0,
+          "not_processed": 0
+        }
+      },
+      "accepted_quotes": 29,
+      "citation_failures": 0,
+      "exact_quote_rate_on_accepted": 1.0
+    }
+  },
+  "macro_f1_by_role": {
+    "relevance": 0.896551724137931,
+    "skills": 0.9321266968325792,
+    "attributed_skills": 0.842896174863388
+  },
+  "cases": [
+    {
+      "case_id": "dev-001",
+      "content_hash": "cfc3c0390d96cbd45752dff482545d92ae75d4e10dba5fb494ad1bf9ca125e68",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "mentoring",
+        "python",
+        "pytorch"
+      ],
+      "predicted_positive_skills": [
+        "mentoring",
+        "python",
+        "pytorch"
+      ],
+      "expected_attributes": [
+        [
+          "mentoring",
+          "management",
+          "preferred",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "pytorch",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "mentoring",
+          "management",
+          "preferred",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "pytorch",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "cd179f4870645b5800be59899fcfd7e766811ca813d7777db23558ac37625fbc",
+          "vacancy_version": 1,
+          "canonical_skill_id": "python",
+          "text_span": "Python and PyTorch are required",
+          "start": 0,
+          "end": 31,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "cd179f4870645b5800be59899fcfd7e766811ca813d7777db23558ac37625fbc",
+          "vacancy_version": 1,
+          "canonical_skill_id": "pytorch",
+          "text_span": "Python and PyTorch are required",
+          "start": 0,
+          "end": 31,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "cd179f4870645b5800be59899fcfd7e766811ca813d7777db23558ac37625fbc",
+          "vacancy_version": 1,
+          "canonical_skill_id": "mentoring",
+          "text_span": "Mentoring is preferred",
+          "start": 33,
+          "end": 55,
+          "category": "management",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-002",
+      "content_hash": "d3a4b3470f193f8394131c77e5fd594ebfafb8e26931bf06f5ae6df127412649",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "model_evaluation",
+        "sql",
+        "team_leadership"
+      ],
+      "predicted_positive_skills": [
+        "model_evaluation",
+        "sql",
+        "team_leadership"
+      ],
+      "expected_attributes": [
+        [
+          "model_evaluation",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "sql",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "team_leadership",
+          "management",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "model_evaluation",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "sql",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "team_leadership",
+          "management",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "9a129736f55e697d284e50f33e45c58896b7bc309f5abf04d2f38fde65a558f2",
+          "vacancy_version": 1,
+          "canonical_skill_id": "team_leadership",
+          "text_span": "Необходимо руководство командой",
+          "start": 0,
+          "end": 31,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "9a129736f55e697d284e50f33e45c58896b7bc309f5abf04d2f38fde65a558f2",
+          "vacancy_version": 1,
+          "canonical_skill_id": "model_evaluation",
+          "text_span": "Оценка моделей обязательна",
+          "start": 33,
+          "end": 59,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "9a129736f55e697d284e50f33e45c58896b7bc309f5abf04d2f38fde65a558f2",
+          "vacancy_version": 1,
+          "canonical_skill_id": "sql",
+          "text_span": "SQL будет плюсом",
+          "start": 61,
+          "end": 77,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-003",
+      "content_hash": "d3b67fcaed97bb2a11fa9e1e716ee70e5180072b59f3474252dd51c19131cd16",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "ci_cd",
+        "kubernetes"
+      ],
+      "predicted_positive_skills": [
+        "ci_cd",
+        "kubernetes"
+      ],
+      "expected_attributes": [
+        [
+          "ci_cd",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "kubernetes",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ci_cd",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "kubernetes",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "4dfb44a5a93e2b539d99b38d8acdfed71dbf738b0d39ddfff309fa2bf382c0c9",
+          "vacancy_version": 1,
+          "canonical_skill_id": "kubernetes",
+          "text_span": "Kubernetes is required",
+          "start": 29,
+          "end": 51,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "4dfb44a5a93e2b539d99b38d8acdfed71dbf738b0d39ddfff309fa2bf382c0c9",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ci_cd",
+          "text_span": "CI/CD is required",
+          "start": 53,
+          "end": 70,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-004",
+      "content_hash": "b1076b4df1cb6cbdaa6ab668958be22bb73591ee1f82f35dae1daac5d59db87b",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "monitoring"
+      ],
+      "predicted_positive_skills": [
+        "monitoring"
+      ],
+      "expected_attributes": [
+        [
+          "monitoring",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "pytorch",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "monitoring",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "pytorch",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "900aca3a4424de84549ae095be47b97e27579d0862a2dde338168f0bd0cec783",
+          "vacancy_version": 1,
+          "canonical_skill_id": "monitoring",
+          "text_span": "Must handle model monitoring",
+          "start": 0,
+          "end": 28,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "900aca3a4424de84549ae095be47b97e27579d0862a2dde338168f0bd0cec783",
+          "vacancy_version": 1,
+          "canonical_skill_id": "pytorch",
+          "text_span": "No experience with PyTorch is needed",
+          "start": 30,
+          "end": 66,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-005",
+      "content_hash": "38f45a59b9972cc4d9b03eac2d2814b3783d10a4fc3fcea54b23bef4fdfedb87",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "budget_management",
+        "hiring",
+        "roadmap"
+      ],
+      "predicted_positive_skills": [
+        "budget_management",
+        "hiring",
+        "roadmap"
+      ],
+      "expected_attributes": [
+        [
+          "budget_management",
+          "business",
+          "required",
+          "positive"
+        ],
+        [
+          "hiring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "roadmap",
+          "management",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "budget_management",
+          "business",
+          "required",
+          "positive"
+        ],
+        [
+          "hiring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "roadmap",
+          "management",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "4b93648e451f1cdb7cb7d39ad6e30a2c18dce0b6c1f3999930e408a204cd7158",
+          "vacancy_version": 1,
+          "canonical_skill_id": "roadmap",
+          "text_span": "Set the roadmap",
+          "start": 0,
+          "end": 15,
+          "category": "management",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "4b93648e451f1cdb7cb7d39ad6e30a2c18dce0b6c1f3999930e408a204cd7158",
+          "vacancy_version": 1,
+          "canonical_skill_id": "hiring",
+          "text_span": "Hiring and budget management are required",
+          "start": 17,
+          "end": 58,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "4b93648e451f1cdb7cb7d39ad6e30a2c18dce0b6c1f3999930e408a204cd7158",
+          "vacancy_version": 1,
+          "canonical_skill_id": "budget_management",
+          "text_span": "Hiring and budget management are required",
+          "start": 17,
+          "end": 58,
+          "category": "business",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-006",
+      "content_hash": "65a5d357382adeff29640668f59ceab917b3809d1af7a4d9cb8ebe4e0e54ee22",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "mentoring",
+        "mlops",
+        "python"
+      ],
+      "predicted_positive_skills": [
+        "mentoring",
+        "mlops",
+        "python"
+      ],
+      "expected_attributes": [
+        [
+          "mentoring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "mlops",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "mentoring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "mlops",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "e24ecc75fcd38c27575b0e26895e035455be83e86e3c38320607e88d687004df",
+          "vacancy_version": 1,
+          "canonical_skill_id": "python",
+          "text_span": "Python желательно",
+          "start": 0,
+          "end": 17,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "e24ecc75fcd38c27575b0e26895e035455be83e86e3c38320607e88d687004df",
+          "vacancy_version": 1,
+          "canonical_skill_id": "mlops",
+          "text_span": "MLOps обязательно",
+          "start": 19,
+          "end": 36,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "e24ecc75fcd38c27575b0e26895e035455be83e86e3c38320607e88d687004df",
+          "vacancy_version": 1,
+          "canonical_skill_id": "mentoring",
+          "text_span": "Наставничество обязательно",
+          "start": 38,
+          "end": 64,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-007",
+      "content_hash": "f6f87a93e5dea725e4ee561ac785d1d3845f4b6bf0781c9a587c5a5a935684b7",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "system_design"
+      ],
+      "predicted_positive_skills": [
+        "system_design"
+      ],
+      "expected_attributes": [
+        [
+          "ci_cd",
+          "technical",
+          "unknown",
+          "negative"
+        ],
+        [
+          "system_design",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ci_cd",
+          "technical",
+          "unknown",
+          "negative"
+        ],
+        [
+          "system_design",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "80a658b3500ed7b88056b599288d9fa7da5efe64ea33e7d63cb4482c640967ce",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ci_cd",
+          "text_span": "CI/CD is not required",
+          "start": 0,
+          "end": 21,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "80a658b3500ed7b88056b599288d9fa7da5efe64ea33e7d63cb4482c640967ce",
+          "vacancy_version": 1,
+          "canonical_skill_id": "system_design",
+          "text_span": "System design is required",
+          "start": 23,
+          "end": 48,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-008",
+      "content_hash": "65741f39d9c12af9d4042c31966d27e4d79c71d094c0db3b9ce92f4fdd60cea2",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "model_evaluation",
+        "monitoring"
+      ],
+      "predicted_positive_skills": [
+        "model_evaluation",
+        "monitoring"
+      ],
+      "expected_attributes": [
+        [
+          "model_evaluation",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "model_evaluation",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "monitoring",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "model_evaluation",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "model_evaluation",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "monitoring",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "239c20b37f1ce43579fc1e20d611a5b91a399249393f05d11279fc33b2d3ea11",
+          "vacancy_version": 1,
+          "canonical_skill_id": "model_evaluation",
+          "text_span": "Model evaluation is required",
+          "start": 0,
+          "end": 28,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "239c20b37f1ce43579fc1e20d611a5b91a399249393f05d11279fc33b2d3ea11",
+          "vacancy_version": 1,
+          "canonical_skill_id": "monitoring",
+          "text_span": "Model monitoring is preferred",
+          "start": 30,
+          "end": 59,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "239c20b37f1ce43579fc1e20d611a5b91a399249393f05d11279fc33b2d3ea11",
+          "vacancy_version": 1,
+          "canonical_skill_id": "model_evaluation",
+          "text_span": "Model evaluation guides releases",
+          "start": 61,
+          "end": 93,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-009",
+      "content_hash": "e250c78af23488ee9fab64ce6fdb0f472f73fe71f4497e1cd607dc7775b111c1",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        1
+      ],
+      "skill_counts": [
+        0,
+        0,
+        2
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        2
+      ],
+      "expected_positive_skills": [
+        "python",
+        "stakeholder_management"
+      ],
+      "predicted_positive_skills": [],
+      "expected_attributes": [
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "stakeholder_management",
+          "management",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-010",
+      "content_hash": "b05c05fc290af33d15bc9448c56375606cfcf0fe783eced078e4e9141cd0786d",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "kubernetes"
+      ],
+      "predicted_positive_skills": [
+        "kubernetes"
+      ],
+      "expected_attributes": [
+        [
+          "kubernetes",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "sql",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "kubernetes",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "sql",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "652e390b3b76a62c6433f7660d3636c28964d98ee89bb34737af46da66945a8d",
+          "vacancy_version": 1,
+          "canonical_skill_id": "kubernetes",
+          "text_span": "K8s is a plus",
+          "start": 26,
+          "end": 39,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "652e390b3b76a62c6433f7660d3636c28964d98ee89bb34737af46da66945a8d",
+          "vacancy_version": 1,
+          "canonical_skill_id": "sql",
+          "text_span": "SQL is not required",
+          "start": 41,
+          "end": 60,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-011",
+      "content_hash": "f056342e184389b25abf7d56ce0f676589ff7173c44168200c2d16afc5abc766",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        1
+      ],
+      "attribute_counts": [
+        1,
+        0,
+        1
+      ],
+      "expected_positive_skills": [
+        "mentoring",
+        "monitoring"
+      ],
+      "predicted_positive_skills": [
+        "monitoring"
+      ],
+      "expected_attributes": [
+        [
+          "mentoring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "monitoring",
+          "technical",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "monitoring",
+          "technical",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 1,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "e8d8280d69b46d907cee3381b4dda3fbc6d7452116be078f6b3dc5d808029f1c",
+          "vacancy_version": 1,
+          "canonical_skill_id": "monitoring",
+          "text_span": "Own production monitoring for predictive models",
+          "start": 30,
+          "end": 77,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-012",
+      "content_hash": "ce22d2f90e818643155f9887ef4e288c0644daeab3b626a0a9140ebb6de9cff5",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "python",
+        "stakeholder_management"
+      ],
+      "predicted_positive_skills": [
+        "python",
+        "stakeholder_management"
+      ],
+      "expected_attributes": [
+        [
+          "hiring",
+          "management",
+          "unknown",
+          "negative"
+        ],
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "stakeholder_management",
+          "management",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "hiring",
+          "management",
+          "unknown",
+          "negative"
+        ],
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "stakeholder_management",
+          "management",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "d674210b0242688e52d37d23ade231d2f46095529391d4b0c5a95c556f428514",
+          "vacancy_version": 1,
+          "canonical_skill_id": "stakeholder_management",
+          "text_span": "Работа со стейкхолдерами обязательна",
+          "start": 0,
+          "end": 36,
+          "category": "management",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "d674210b0242688e52d37d23ade231d2f46095529391d4b0c5a95c556f428514",
+          "vacancy_version": 1,
+          "canonical_skill_id": "hiring",
+          "text_span": "Найм не требуется",
+          "start": 38,
+          "end": 55,
+          "category": "management",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "d674210b0242688e52d37d23ade231d2f46095529391d4b0c5a95c556f428514",
+          "vacancy_version": 1,
+          "canonical_skill_id": "python",
+          "text_span": "Python требуется",
+          "start": 57,
+          "end": 73,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-013",
+      "content_hash": "e2291e66062132984073ead47dbc6980fd10ec6662c72630c3c302aaa4ad9276",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-014",
+      "content_hash": "b7ac3823aa67e1944570c67210e6ecd0bcd00913034e84f5971e6ab6267a97dc",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        1,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "mlops",
+        "python"
+      ],
+      "predicted_positive_skills": [
+        "mlops",
+        "python"
+      ],
+      "expected_attributes": [
+        [
+          "mlops",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "mlops",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "python",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "9413e856f1548c3b0aceb934369cafef11ce162fe159f041fb1ef2bf47d66c71",
+          "vacancy_version": 1,
+          "canonical_skill_id": "mlops",
+          "text_span": "MLOps is required, Python is preferred",
+          "start": 29,
+          "end": 67,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "9413e856f1548c3b0aceb934369cafef11ce162fe159f041fb1ef2bf47d66c71",
+          "vacancy_version": 1,
+          "canonical_skill_id": "python",
+          "text_span": "MLOps is required, Python is preferred",
+          "start": 29,
+          "end": 67,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-015",
+      "content_hash": "4daa31ed6e52caa07882813a7b8183ece2b66285de5521d8f5490a1641e86b5a",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-016",
+      "content_hash": "1b04ae15864ee4a0d9ded24e085b51e6d82425ae07c9ead37852a8b623df58a4",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        1,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-017",
+      "content_hash": "71fcd150efe838135a96e468827d573ad9f4fd0918190ba57703b841177bc8e4",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-018",
+      "content_hash": "e0ff8169845bf2ee4703096a32548a00090fef3ec176b97d1b47c1399e226d22",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-019",
+      "content_hash": "d38a3e767a61449b016b363a7b8af3df09f1b071c656b4dc5d89fe2b134c1d7d",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "unknown",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        1,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-020",
+      "content_hash": "79fe5774c281ebe5aafb5ea0194d331ddc7c6f6e83b086fb8b2d2c2471d2dc2e",
+      "role": "ML Engineering Leadership",
+      "expected_relevance": "unknown",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-021",
+      "content_hash": "c2969c56280b48cf303b8304c102852526d95c2b6bc863235cea8de5abbaf3f9",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "llm",
+        "rag",
+        "team_leadership"
+      ],
+      "predicted_positive_skills": [
+        "llm",
+        "rag",
+        "team_leadership"
+      ],
+      "expected_attributes": [
+        [
+          "llm",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "team_leadership",
+          "management",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "llm",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "team_leadership",
+          "management",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "13e1df86cb03c44133cf05af39d2b1ff71dc8a38727db921bb48fcf77412db1d",
+          "vacancy_version": 1,
+          "canonical_skill_id": "llm",
+          "text_span": "LLM and RAG are required",
+          "start": 0,
+          "end": 24,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "13e1df86cb03c44133cf05af39d2b1ff71dc8a38727db921bb48fcf77412db1d",
+          "vacancy_version": 1,
+          "canonical_skill_id": "rag",
+          "text_span": "LLM and RAG are required",
+          "start": 0,
+          "end": 24,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "13e1df86cb03c44133cf05af39d2b1ff71dc8a38727db921bb48fcf77412db1d",
+          "vacancy_version": 1,
+          "canonical_skill_id": "team_leadership",
+          "text_span": "Team leadership is required",
+          "start": 26,
+          "end": 53,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-022",
+      "content_hash": "0d8843457e04f66f1d0111097b87e4ddc0e128b4de9abb3b031175fa034bd77a",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "api",
+        "vector_databases"
+      ],
+      "predicted_positive_skills": [
+        "api",
+        "vector_databases"
+      ],
+      "expected_attributes": [
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "vector_databases",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "vector_databases",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "2c63b69a20ce39657713329ef7e4b98f1108bc4c93323237513772e5f1e244b8",
+          "vacancy_version": 1,
+          "canonical_skill_id": "api",
+          "text_span": "Must maintain APIs",
+          "start": 0,
+          "end": 18,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "2c63b69a20ce39657713329ef7e4b98f1108bc4c93323237513772e5f1e244b8",
+          "vacancy_version": 1,
+          "canonical_skill_id": "vector_databases",
+          "text_span": "Vector databases are preferred",
+          "start": 20,
+          "end": 50,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-023",
+      "content_hash": "872596b072950ae86f7daa0eb9df5d085b0e76ca13a4699e40f9873399978ba7",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "ai_agents",
+        "hiring",
+        "roi"
+      ],
+      "predicted_positive_skills": [
+        "ai_agents",
+        "hiring",
+        "roi"
+      ],
+      "expected_attributes": [
+        [
+          "ai_agents",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "hiring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "roi",
+          "business",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ai_agents",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "hiring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "roi",
+          "business",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "dbd987405993f53f6916d91ed7023769acf596083c218403416788e749b1b803",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ai_agents",
+          "text_span": "ИИ-агенты обязательны",
+          "start": 0,
+          "end": 21,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "dbd987405993f53f6916d91ed7023769acf596083c218403416788e749b1b803",
+          "vacancy_version": 1,
+          "canonical_skill_id": "hiring",
+          "text_span": "Найм требуется",
+          "start": 23,
+          "end": 37,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "dbd987405993f53f6916d91ed7023769acf596083c218403416788e749b1b803",
+          "vacancy_version": 1,
+          "canonical_skill_id": "roi",
+          "text_span": "ROI будет плюсом",
+          "start": 39,
+          "end": 55,
+          "category": "business",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-024",
+      "content_hash": "53c857d0076e17352cc7fdd028e71f9ccf51e0f7098f36afcde56c1660f2477e",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "python"
+      ],
+      "predicted_positive_skills": [
+        "python"
+      ],
+      "expected_attributes": [
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "python",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "f53040e4281c7d953a7890632c54196ab55a43ebbd0091aa1caa85491108b61e",
+          "vacancy_version": 1,
+          "canonical_skill_id": "python",
+          "text_span": "Python is required",
+          "start": 0,
+          "end": 18,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "f53040e4281c7d953a7890632c54196ab55a43ebbd0091aa1caa85491108b61e",
+          "vacancy_version": 1,
+          "canonical_skill_id": "rag",
+          "text_span": "RAG is not needed",
+          "start": 20,
+          "end": 37,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-025",
+      "content_hash": "f6849af29fcc8c5bbd1d635ae21915a98dc09fb2cc850a1b1ff5e70cbcdea1d8",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "ai_strategy",
+        "roadmap",
+        "system_design"
+      ],
+      "predicted_positive_skills": [
+        "ai_strategy",
+        "roadmap",
+        "system_design"
+      ],
+      "expected_attributes": [
+        [
+          "ai_strategy",
+          "business",
+          "unknown",
+          "positive"
+        ],
+        [
+          "roadmap",
+          "management",
+          "unknown",
+          "positive"
+        ],
+        [
+          "system_design",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ai_strategy",
+          "business",
+          "unknown",
+          "positive"
+        ],
+        [
+          "roadmap",
+          "management",
+          "unknown",
+          "positive"
+        ],
+        [
+          "system_design",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "d9b0e9e1ca470f578c4c7ab98f4b4b5dea57ef70c5a11dd45c1ccb35eaba5477",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ai_strategy",
+          "text_span": "Own AI strategy and roadmap",
+          "start": 0,
+          "end": 27,
+          "category": "business",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "d9b0e9e1ca470f578c4c7ab98f4b4b5dea57ef70c5a11dd45c1ccb35eaba5477",
+          "vacancy_version": 1,
+          "canonical_skill_id": "roadmap",
+          "text_span": "Own AI strategy and roadmap",
+          "start": 0,
+          "end": 27,
+          "category": "management",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "d9b0e9e1ca470f578c4c7ab98f4b4b5dea57ef70c5a11dd45c1ccb35eaba5477",
+          "vacancy_version": 1,
+          "canonical_skill_id": "system_design",
+          "text_span": "System design is preferred",
+          "start": 29,
+          "end": 55,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-026",
+      "content_hash": "25dacafe94659e36d712acade2fba8621bd5a75aa96b0ba9e84a060b0948c309",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        3,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "llm",
+        "mentoring",
+        "vector_databases"
+      ],
+      "predicted_positive_skills": [
+        "llm",
+        "mentoring",
+        "vector_databases"
+      ],
+      "expected_attributes": [
+        [
+          "llm",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "mentoring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "vector_databases",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "llm",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "mentoring",
+          "management",
+          "required",
+          "positive"
+        ],
+        [
+          "vector_databases",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "57a755d48079c51d133021bad7b9107b1da47773f7ff02cde38c30a6e03f251a",
+          "vacancy_version": 1,
+          "canonical_skill_id": "vector_databases",
+          "text_span": "Векторные базы желательно",
+          "start": 0,
+          "end": 25,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "57a755d48079c51d133021bad7b9107b1da47773f7ff02cde38c30a6e03f251a",
+          "vacancy_version": 1,
+          "canonical_skill_id": "llm",
+          "text_span": "LLM обязательно",
+          "start": 27,
+          "end": 42,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "57a755d48079c51d133021bad7b9107b1da47773f7ff02cde38c30a6e03f251a",
+          "vacancy_version": 1,
+          "canonical_skill_id": "mentoring",
+          "text_span": "Наставничество обязательно",
+          "start": 44,
+          "end": 70,
+          "category": "management",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-027",
+      "content_hash": "b7108029e8a7da087d17000585105c7e23a44470faca97e1db33f8b3443cf45d",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        1,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "ai_agent_tools"
+      ],
+      "predicted_positive_skills": [
+        "ai_agent_tools"
+      ],
+      "expected_attributes": [
+        [
+          "ai_agent_tools",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "budget_management",
+          "business",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ai_agent_tools",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "budget_management",
+          "business",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "0b485864726536c18f569d4558a88f032ed265a6eafdeebbc9840dcbf4460bf5",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ai_agent_tools",
+          "text_span": "Design agent tools",
+          "start": 0,
+          "end": 18,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "0b485864726536c18f569d4558a88f032ed265a6eafdeebbc9840dcbf4460bf5",
+          "vacancy_version": 1,
+          "canonical_skill_id": "budget_management",
+          "text_span": "Budget management is not required",
+          "start": 20,
+          "end": 53,
+          "category": "business",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-028",
+      "content_hash": "0fef3d94a8d09cd5a156bf73f3508a6f59fa160fc6541d43551eb9f51e6ec0e5",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        3,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "api",
+        "ci_cd"
+      ],
+      "predicted_positive_skills": [
+        "api",
+        "ci_cd"
+      ],
+      "expected_attributes": [
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "api",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "ci_cd",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "api",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "ci_cd",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "a57364c19a84b937bf9f2cd2fa1bdbbab5cadf1a3ff9f47288b77c3f94b5b0f8",
+          "vacancy_version": 1,
+          "canonical_skill_id": "api",
+          "text_span": "API is required",
+          "start": 0,
+          "end": 15,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "a57364c19a84b937bf9f2cd2fa1bdbbab5cadf1a3ff9f47288b77c3f94b5b0f8",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ci_cd",
+          "text_span": "CI/CD is preferred",
+          "start": 17,
+          "end": 35,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "a57364c19a84b937bf9f2cd2fa1bdbbab5cadf1a3ff9f47288b77c3f94b5b0f8",
+          "vacancy_version": 1,
+          "canonical_skill_id": "api",
+          "text_span": "API design supports product launches",
+          "start": 37,
+          "end": 73,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-029",
+      "content_hash": "061edc7b4a983b2aa50ae17355f4eae4372864db37713e677bc364b357af4cd3",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        1
+      ],
+      "skill_counts": [
+        0,
+        0,
+        2
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        2
+      ],
+      "expected_positive_skills": [
+        "llm",
+        "rag"
+      ],
+      "predicted_positive_skills": [],
+      "expected_attributes": [
+        [
+          "llm",
+          "technical",
+          "unknown",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-030",
+      "content_hash": "ef053659186257516696a3b42faf1fada65d8510413bba724cd71f8b6b485e8a",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        0,
+        0
+      ],
+      "expected_positive_skills": [
+        "ai_agents",
+        "kubernetes"
+      ],
+      "predicted_positive_skills": [
+        "ai_agents",
+        "kubernetes"
+      ],
+      "expected_attributes": [
+        [
+          "ai_agents",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "kubernetes",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ai_agents",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "kubernetes",
+          "technical",
+          "required",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "07ff9d6c5d6b6ea876f2c76d6f4514b893778628d106fd177cdf63e67122397a",
+          "vacancy_version": 1,
+          "canonical_skill_id": "kubernetes",
+          "text_span": "Kubernetes is required",
+          "start": 0,
+          "end": 22,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "07ff9d6c5d6b6ea876f2c76d6f4514b893778628d106fd177cdf63e67122397a",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ai_agents",
+          "text_span": "Experience with AI agents is a plus",
+          "start": 24,
+          "end": 59,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-031",
+      "content_hash": "11345fe3eb79633853a2042054f5d45c07a20647b72d7e05798e4dee8cc34d4c",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        2
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        2
+      ],
+      "expected_positive_skills": [
+        "roi",
+        "stakeholder_management"
+      ],
+      "predicted_positive_skills": [],
+      "expected_attributes": [
+        [
+          "roi",
+          "business",
+          "required",
+          "positive"
+        ],
+        [
+          "stakeholder_management",
+          "management",
+          "unknown",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-032",
+      "content_hash": "8603254098e1c24254737871ff609562f9a9458a3fa31d9171a9ef47ca136407",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        2,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "ai_strategy",
+        "api"
+      ],
+      "predicted_positive_skills": [
+        "ai_strategy",
+        "api"
+      ],
+      "expected_attributes": [
+        [
+          "ai_strategy",
+          "business",
+          "required",
+          "positive"
+        ],
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "ci_cd",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "ai_strategy",
+          "business",
+          "unknown",
+          "positive"
+        ],
+        [
+          "api",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "ci_cd",
+          "technical",
+          "unknown",
+          "negative"
+        ]
+      ],
+      "accepted_quotes": 3,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "fd21b8f8d20b3abb3d294b79c54720109e4b2442c5ab1391d656d5ece72db79c",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ai_strategy",
+          "text_span": "AI-стратегия обязательна",
+          "start": 0,
+          "end": 24,
+          "category": "business",
+          "requirement_level": "unknown",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "fd21b8f8d20b3abb3d294b79c54720109e4b2442c5ab1391d656d5ece72db79c",
+          "vacancy_version": 1,
+          "canonical_skill_id": "ci_cd",
+          "text_span": "CI/CD не требуется",
+          "start": 26,
+          "end": 44,
+          "category": "technical",
+          "requirement_level": "unknown",
+          "polarity": "negative",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "fd21b8f8d20b3abb3d294b79c54720109e4b2442c5ab1391d656d5ece72db79c",
+          "vacancy_version": 1,
+          "canonical_skill_id": "api",
+          "text_span": "API требуется",
+          "start": 46,
+          "end": 59,
+          "category": "technical",
+          "requirement_level": "required",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-033",
+      "content_hash": "8f96bfe32359202816d924bfb9fe056e74e528dcea45f2ec780080f0922a81ad",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-034",
+      "content_hash": "c5bc6b14cedf61e58554b2e314c028a442cd3d8fc11a9fa816bd4d9c7b120197",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "relevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        1,
+        0,
+        0
+      ],
+      "skill_counts": [
+        2,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        1,
+        1,
+        1
+      ],
+      "expected_positive_skills": [
+        "llm",
+        "rag"
+      ],
+      "predicted_positive_skills": [
+        "llm",
+        "rag"
+      ],
+      "expected_attributes": [
+        [
+          "llm",
+          "technical",
+          "required",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "predicted_attributes": [
+        [
+          "llm",
+          "technical",
+          "preferred",
+          "positive"
+        ],
+        [
+          "rag",
+          "technical",
+          "preferred",
+          "positive"
+        ]
+      ],
+      "accepted_quotes": 2,
+      "citation_failure": false,
+      "evidence": [
+        {
+          "vacancy_id": "6c64860d5be1f22eeafa5951776a624035aef33c36b67d9ecdfd4d0a6d5b608f",
+          "vacancy_version": 1,
+          "canonical_skill_id": "llm",
+          "text_span": "LLM is required, RAG is preferred",
+          "start": 0,
+          "end": 33,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        },
+        {
+          "vacancy_id": "6c64860d5be1f22eeafa5951776a624035aef33c36b67d9ecdfd4d0a6d5b608f",
+          "vacancy_version": 1,
+          "canonical_skill_id": "rag",
+          "text_span": "LLM is required, RAG is preferred",
+          "start": 0,
+          "end": 33,
+          "category": "technical",
+          "requirement_level": "preferred",
+          "polarity": "positive",
+          "taxonomy_version": "leadership-taxonomy-dev-v1"
+        }
+      ]
+    },
+    {
+      "case_id": "dev-035",
+      "content_hash": "2323b2ab2672965ec87f2f9ebf99e841a3a54a9a9d9467baaa908bccb958934c",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-036",
+      "content_hash": "3fa4f84ddf130fd5c2a29f4ac43ccb77476d84493c5229b3bf10def9e8eef3ac",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        1,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-037",
+      "content_hash": "ade676f283a02ed5907400df6c3f8060db33cec4a318d5d4b75f43acbba36463",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-038",
+      "content_hash": "e9fbcfd7d66121360f404216151e0624cdcfdcc6888bc756752ab53ed2c51969",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "irrelevant",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-039",
+      "content_hash": "d679c2c26f56cc208b3c0dc9d7d200ae4d66e0dd383987bf3c0eb0e9c9c097b0",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "unknown",
+      "predicted_relevance": "relevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        1,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    },
+    {
+      "case_id": "dev-040",
+      "content_hash": "56a90d2f4ae307081eeadc91b60cd7e57efffdbe0aedd0c68afe569cf708604b",
+      "role": "AI Engineering Leadership",
+      "expected_relevance": "unknown",
+      "predicted_relevance": "irrelevant",
+      "error_code": null,
+      "relevance_counts": [
+        0,
+        0,
+        0
+      ],
+      "skill_counts": [
+        0,
+        0,
+        0
+      ],
+      "attribute_counts": [
+        0,
+        0,
+        0
+      ],
+      "expected_positive_skills": [],
+      "predicted_positive_skills": [],
+      "expected_attributes": [],
+      "predicted_attributes": [],
+      "accepted_quotes": 0,
+      "citation_failure": false,
+      "evidence": []
+    }
+  ],
+  "gate": "HOLD_independent_holdout_and_real_provider_required"
+}

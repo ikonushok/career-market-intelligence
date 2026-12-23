@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "career-market-intelligence"
+version = "0.1.0.dev0"
+description = "Local evidence-oriented career market intelligence"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.10,<3"]
+
+[project.scripts]
+cmi = "career_market_intelligence.interfaces.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
