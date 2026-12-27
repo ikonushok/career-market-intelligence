@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="682" viewBox="0 0 720 682" role="img" aria-labelledby="title">
   <title id="title">Режимы анализа и проверка требований</title>
+  <!-- Keep label backgrounds opaque when the page and SVG use different themes. -->
   <style>
-    rect { fill:none; stroke:#b8c2cd; stroke-width:1.5 }
+    rect { fill:#ffffff; stroke:#a5afb9; stroke-width:1.5 }
     text { font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; text-anchor:middle; fill:#202830 }
-    .choice { fill:#818b9810; stroke-dasharray:3 4 }
-    .accent { fill:#26a65b16; stroke:#229653 }
-    .result { fill:#3382ff14; stroke:#3074df }
+    .choice { fill:#f4f6f8; stroke-dasharray:3 4 }
+    .accent { fill:#eaf7ef; stroke:#229653 }
+    .result { fill:#ebf3ff; stroke:#3074df }
     path { fill:none; stroke:#76818e; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
     @media (prefers-color-scheme:dark) {
-      rect { stroke:#454b52 }
+      rect { fill:#181b20; stroke:#545c65 }
       text { fill:#f0f3f6 }
-      path { stroke:#999fa6 }
-      .choice { fill:#0002 }
-      .accent { fill:#98bc9d3b; stroke:#2ba65a }
-      .result { fill:#bbc9de38; stroke:#4484ff }
+      .choice { fill:#111419 }
+      .accent { fill:#293d33; stroke:#2ba65a }
+      .result { fill:#2b3547; stroke:#4484ff }
     }
   </style>
   <rect x="216" y="5" width="288" height="72" rx="19"/>
