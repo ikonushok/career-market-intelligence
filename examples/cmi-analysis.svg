@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="682" viewBox="0 0 720 682" role="img" aria-labelledby="title">
+  <title id="title">Режимы анализа и проверка требований</title>
+  <style>
+    rect { fill:none; stroke:#b8c2cd; stroke-width:1.5 }
+    text { font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; text-anchor:middle; fill:#202830 }
+    .choice { fill:#818b9810; stroke-dasharray:3 4 }
+    .accent { fill:#26a65b16; stroke:#229653 }
+    .result { fill:#3382ff14; stroke:#3074df }
+    path { fill:none; stroke:#76818e; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+    @media (prefers-color-scheme:dark) {
+      rect { stroke:#454b52 }
+      text { fill:#f0f3f6 }
+      path { stroke:#999fa6 }
+      .choice { fill:#0002 }
+      .accent { fill:#98bc9d3b; stroke:#2ba65a }
+      .result { fill:#bbc9de38; stroke:#4484ff }
+    }
+  </style>
+  <rect x="216" y="5" width="288" height="72" rx="19"/>
+  <text x="360" y="47">Вакансии в SQLite</text>
+  <rect x="227" y="125" width="266" height="72" rx="19" class="choice"/>
+  <text x="360" y="167">Режим анализа</text>
+  <rect x="32" y="245" width="310" height="72" rx="19"/>
+  <text x="187" y="287">Встроенные правила</text>
+  <rect x="378" y="245" width="310" height="72" rx="19" class="accent"/>
+  <text x="533" y="287">ML-модель Q5.2</text>
+  <rect x="27" y="365" width="320" height="72" rx="19"/>
+  <text x="187" y="396">Проверка требований</text>
+  <text x="187" y="418">и цитат</text>
+  <rect x="378" y="365" width="310" height="72" rx="19"/>
+  <text x="533" y="407">Резюме и портфолио</text>
+  <rect x="32" y="485" width="310" height="72" rx="19"/>
+  <text x="187" y="527">Рыночная аналитика</text>
+  <rect x="378" y="485" width="310" height="72" rx="19"/>
+  <text x="533" y="516">Сопоставление</text>
+  <text x="533" y="538">компетенций</text>
+  <rect x="194" y="605" width="332" height="72" rx="19" class="result"/>
+  <text x="360" y="647">Персональный отчёт</text>
+  <path d="M360 77 V115 m-5 -5 5 5 5 -5"/>
+  <path d="M305 197 v14 q0 9 -9 9 H196 q-9 0 -9 9 V235 m-5 -5 5 5 5 -5"/>
+  <path d="M415 197 v14 q0 9 9 9 H524 q9 0 9 9 V235 m-5 -5 5 5 5 -5"/>
+  <path d="M165 317 V355 m-5 -5 5 5 5 -5"/>
+  <path d="M533 317 v14 q0 9 -9 9 H284 q-9 0 -9 9 V355 m-5 -5 5 5 5 -5"/>
+  <path d="M165 437 V475 m-5 -5 5 5 5 -5"/>
+  <path d="M275 437 v14 q0 9 9 9 H446 q9 0 9 9 V475 m-5 -5 5 5 5 -5"/>
+  <path d="M555 437 V475 m-5 -5 5 5 5 -5"/>
+  <path d="M187 557 v14 q0 9 9 9 H281 q9 0 9 9 V595 m-5 -5 5 5 5 -5"/>
+  <path d="M533 557 v14 q0 9 -9 9 H439 q-9 0 -9 9 V595 m-5 -5 5 5 5 -5"/>
+</svg>
