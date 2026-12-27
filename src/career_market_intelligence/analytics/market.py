@@ -1,4 +1,4 @@
-"""Analyze an immutable synthetic import snapshot using a bounded provider."""
+"""Analyze an immutable import snapshot using a bounded provider."""
 from __future__ import annotations
 
 import sqlite3
@@ -6,12 +6,13 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from career_market_intelligence.domain.models import AnalysisRun, Query, Vacancy, SkillEvidence, utc_now
+from career_market_intelligence.domain.models import AnalysisRun, Query, Vacancy, SkillEvidence, digest, utc_now
 from career_market_intelligence.extraction.core import (
     ExtractionError, Provider, ProviderOutput, Taxonomy, cache_key, validate_evidence,
 )
 from career_market_intelligence.extraction.providers import QuotedChatProvider
 from career_market_intelligence.extraction.context import ContextRuleProvider
+from career_market_intelligence.extraction.local.provider import BundleProvider
 from career_market_intelligence.storage.sqlite import Repository
 
 EXTRACTION_SCHEMA = """
@@ -97,13 +98,16 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
                      taxonomy: Taxonomy, *, max_calls: int = 3,
                      target_role: str | None = None, confirm_authorized_offline: bool = False) -> dict:
     if max_calls < 0 or provider.mode not in {
-        "synthetic_replay", "synthetic_lexical", "synthetic_local_llm", "synthetic_cloud_mock", "offline_context_rules"
+        "synthetic_replay", "synthetic_lexical", "synthetic_local_llm", "synthetic_cloud_mock", "offline_context_rules", "offline_bundle"
     }:
         raise ExtractionError("unsupported_provider_or_budget")
     context_rules = type(provider) is ContextRuleProvider
     if provider.mode == "offline_context_rules" and not context_rules:
         raise ExtractionError("unsupported_offline_provider")
-    if target_role is not None and not context_rules:
+    bundle = type(provider) is BundleProvider
+    if provider.mode == "offline_bundle" and not bundle:
+        raise ExtractionError("unsupported_offline_provider")
+    if target_role is not None and not (context_rules or bundle):
         raise ExtractionError("target_role_context_only")
     chat = provider if isinstance(provider, QuotedChatProvider) else None
     if provider.mode in ("synthetic_local_llm", "synthetic_cloud_mock") and (chat is None or max_calls > 60):
@@ -114,13 +118,13 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
     conn = repo.open_write()
     start = utc_now()
     try:
-        # First confirm this is a synthetic import, before creating extraction state.
+        # First confirm the source is authorized, before creating extraction state.
         snapshot = conn.execute("SELECT report_json FROM analysis_runs WHERE run_id=?",
                                 (import_run_id,)).fetchone()
         if snapshot is None:
             raise ExtractionError("import_run_not_found")
         imported = AnalysisRun.model_validate_json(snapshot[0])
-        authorized = (context_rules and confirm_authorized_offline
+        authorized = ((context_rules or bundle) and confirm_authorized_offline
                       and imported.mode in {"authorized_import", "authorized_pdf_import"})
         if imported.source != "synthetic" and not authorized:
             raise ExtractionError("replay_synthetic_only" if provider.mode == "synthetic_replay" else "synthetic_only")
@@ -128,6 +132,11 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
             raise ExtractionError("target_role_conflicts_with_import_filter")
         query = Query.model_validate({**imported.query.model_dump(),
                                      "role": target_role or imported.query.role})
+        if bundle:
+            if not confirm_authorized_offline:
+                raise ExtractionError("offline_confirmation_required")
+            if not query.role or query.role.casefold() not in {r.casefold() for r in provider.model.roles.values()}:
+                raise ExtractionError("unsupported_bundle_role")
         conn.executescript(EXTRACTION_SCHEMA)
         counts = {"unique": len(imported.snapshot_refs), "relevant": 0, "irrelevant": 0,
                   "unknown": 0, "processed": 0, "errors": 0, "relevant_errors": 0,
@@ -136,7 +145,10 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
         successful: dict[str, list[SkillEvidence]] = {}
         seen = set()
         with conn:
-            conn.execute("BEGIN IMMEDIATE")
+            # Immutable version references allow slow inference outside the writer lock.
+            pending = []
+            if not bundle:
+                conn.execute("BEGIN IMMEDIATE")
             for ref in imported.snapshot_refs:
                 if ref.canonical_id in seen:
                     raise ExtractionError("duplicate_snapshot_id")
@@ -148,6 +160,11 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
                 vacancy = Vacancy.model_validate_json(row[0])
                 if vacancy.source != "synthetic" and not (authorized and vacancy.source == imported.source):
                     raise ExtractionError("synthetic_only")
+                if bundle and (vacancy.source != imported.source or vacancy.canonical_id != ref.canonical_id
+                               or vacancy.version != ref.version or vacancy.source_id != vacancy.payload.source_id
+                               or vacancy.canonical_id != digest([vacancy.source, vacancy.source_id])
+                               or vacancy.content_hash != vacancy.payload.content_hash()):
+                    raise ExtractionError("snapshot_identity_mismatch")
                 key = cache_key(vacancy, provider, query, taxonomy)
                 cached = conn.execute("SELECT output_json FROM extraction_cache WHERE cache_key=?",
                                       (key,)).fetchone()
@@ -176,8 +193,11 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
                         counts["processed"] += 1
                     # Cache only validated definitive classifications; unknown may need retry.
                     if not cached and relevance != "unknown":
-                        conn.execute("INSERT INTO extraction_cache VALUES (?, ?)",
-                                     (key, output.model_dump_json()))
+                        if bundle:
+                            pending.append((key, output.model_dump_json()))
+                        else:
+                            conn.execute("INSERT INTO extraction_cache VALUES (?, ?)",
+                                         (key, output.model_dump_json()))
                     counts[relevance] += 1
                     results.append({**item, "relevance": relevance,
                                     "status": {"relevant": "processed", "irrelevant": "not_applicable",
@@ -216,6 +236,9 @@ def analyze_snapshot(repo: Repository, import_run_id: str, provider: Provider,
             if hasattr(provider, "rubric"):
                 report["role_rubric_fingerprint"] = provider.rubric.fingerprint
                 report["requirement_breakdown"] = requirement_breakdown(successful, n)
+            if bundle:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.executemany("INSERT OR IGNORE INTO extraction_cache VALUES (?, ?)", pending)
             import json
             conn.execute("INSERT INTO extraction_runs VALUES (?, ?)",
                          (report["run_id"], json.dumps(report, ensure_ascii=False)))

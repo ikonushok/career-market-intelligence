@@ -1,5 +1,5 @@
 {
-  "version": "role-rubric-dev-v2-compositional",
+  "version": "role-rubric-dev-v3-compositional",
   "roles": [
     {
       "role": "ML Engineering Leadership",
@@ -99,6 +99,212 @@
             "transport",
             "грузоперевоз*"
           ],
+          "max_span_tokens": 12
+        }
+      ]
+    },
+    {
+      "role": "DevOps Engineer",
+      "description": "Build and operate delivery pipelines and infrastructure as code.",
+      "responsibility_phrases": [
+        "настраивать CI/CD",
+        "поддерживать пайплайны CI/CD",
+        "управлять инфраструктурой с помощью Terraform",
+        "maintain CI/CD pipelines",
+        "manage infrastructure as code"
+      ],
+      "responsibility_signals": [
+        {
+          "action_terms": [
+            "настраив*",
+            "настройк*",
+            "внедр*",
+            "поддерж*",
+            "разраб*",
+            "сопровожд*",
+            "build",
+            "maintain*",
+            "configure",
+            "implement*"
+          ],
+          "object_terms": [
+            "CI/CD",
+            "пайплайн* сборк*",
+            "пайплайн* развертыван*",
+            "пайплайн* развёртыван*",
+            "deployment pipeline*",
+            "release pipeline*"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        },
+        {
+          "action_terms": [
+            "управл*",
+            "автоматиз*",
+            "описыв*",
+            "разворач*",
+            "provision*",
+            "manage*"
+          ],
+          "object_terms": [
+            "инфраструктур* через Terraform",
+            "инфраструктур* с помощью Terraform",
+            "infrastructure as code",
+            "infrastructure with Terraform"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        },
+        {
+          "action_terms": [
+            "администр*",
+            "эксплуатац*",
+            "сопровожд*",
+            "разворач*",
+            "обслужив*",
+            "manage*",
+            "operate",
+            "maintain*"
+          ],
+          "object_terms": [
+            "кластер* Kubernetes",
+            "кластер* k8s",
+            "Kubernetes cluster*"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        }
+      ]
+    },
+    {
+      "role": "QA Engineer",
+      "description": "Verify software behavior through manual or automated tests.",
+      "responsibility_phrases": [
+        "проводить функциональное тестирование",
+        "проводить регрессионное тестирование",
+        "разрабатывать автотесты",
+        "писать тест-кейсы",
+        "perform regression testing",
+        "write automated tests"
+      ],
+      "responsibility_signals": [
+        {
+          "action_terms": [
+            "провод*",
+            "проведен*",
+            "выполня*",
+            "выполнен*",
+            "автоматиз*",
+            "perform*",
+            "execute*"
+          ],
+          "object_terms": [
+            "функциональн* тестирован*",
+            "регрессионн* тестирован*",
+            "интеграционн* тестирован*",
+            "ручн* тестирован*",
+            "тестирован* API",
+            "regression test*",
+            "functional test*",
+            "integration test*"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        },
+        {
+          "action_terms": [
+            "писать",
+            "написан*",
+            "разраб*",
+            "составл*",
+            "созда*",
+            "поддерж*",
+            "актуализ*",
+            "write",
+            "create",
+            "develop*",
+            "maintain*"
+          ],
+          "object_terms": [
+            "автотест*",
+            "тест-кейс*",
+            "тестов* сценар*",
+            "автоматизированн* тест*",
+            "test cases",
+            "automated tests",
+            "API tests"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        }
+      ]
+    },
+    {
+      "role": "Cybersecurity Specialist",
+      "description": "Monitor security events, handle security incidents and administer information security controls.",
+      "responsibility_phrases": [
+        "анализировать события ИБ",
+        "расследовать инциденты информационной безопасности",
+        "администрировать СЗИ",
+        "мониторинг событий ИБ",
+        "investigate security incidents",
+        "monitor security events"
+      ],
+      "responsibility_signals": [
+        {
+          "action_terms": [
+            "анализ*",
+            "монитор*",
+            "расслед*",
+            "обработ*",
+            "обрабатыв*",
+            "выявл*",
+            "реагир*",
+            "разбор",
+            "триаж",
+            "monitor*",
+            "investigat*",
+            "analyz*",
+            "triage",
+            "respond*"
+          ],
+          "object_terms": [
+            "событи* ИБ",
+            "событи* безопасност*",
+            "событи* информационн* безопасност*",
+            "инцидент* ИБ",
+            "инцидент* информационн* безопасност*",
+            "инцидент* кибербезопасност*",
+            "оповещен* SIEM",
+            "алерт* SIEM",
+            "security incidents",
+            "security events",
+            "SIEM alerts"
+          ],
+          "context_terms": [],
+          "max_span_tokens": 12
+        },
+        {
+          "action_terms": [
+            "внедр*",
+            "администр*",
+            "настройк*",
+            "настраив*",
+            "сопровожд*",
+            "эксплуатац*",
+            "configure",
+            "administer*",
+            "maintain*"
+          ],
+          "object_terms": [
+            "СЗИ",
+            "средств* защит* информац*",
+            "SIEM",
+            "DLP",
+            "EDR"
+          ],
+          "context_terms": [],
           "max_span_tokens": 12
         }
       ]

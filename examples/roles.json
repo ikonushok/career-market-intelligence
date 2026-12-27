@@ -1,5 +1,5 @@
 {
-  "version": "role-rubric-dev-v1",
+  "version": "role-rubric-dev-v3-phrases",
   "roles": [
     {
       "role": "ML Engineering Leadership",
@@ -24,6 +24,41 @@
       "description": "Coordination of business activities without technical system delivery responsibility.",
       "responsibility_phrases": [
         "coordinate sales projects", "manage commercial partnerships", "координировать продажи"
+      ]
+    },
+    {
+      "role": "DevOps Engineer",
+      "description": "Build and operate delivery pipelines and infrastructure as code.",
+      "responsibility_phrases": [
+        "настраивать CI/CD",
+        "поддерживать пайплайны CI/CD",
+        "управлять инфраструктурой с помощью Terraform",
+        "maintain CI/CD pipelines",
+        "manage infrastructure as code"
+      ]
+    },
+    {
+      "role": "QA Engineer",
+      "description": "Verify software behavior through manual or automated tests.",
+      "responsibility_phrases": [
+        "проводить функциональное тестирование",
+        "проводить регрессионное тестирование",
+        "разрабатывать автотесты",
+        "писать тест-кейсы",
+        "perform regression testing",
+        "write automated tests"
+      ]
+    },
+    {
+      "role": "Cybersecurity Specialist",
+      "description": "Monitor security events, handle security incidents and administer information security controls.",
+      "responsibility_phrases": [
+        "анализировать события ИБ",
+        "расследовать инциденты информационной безопасности",
+        "администрировать СЗИ",
+        "мониторинг событий ИБ",
+        "investigate security incidents",
+        "monitor security events"
       ]
     }
   ]

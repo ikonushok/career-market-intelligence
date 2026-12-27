@@ -43,6 +43,43 @@ class ContextTests(unittest.TestCase):
         o = ProviderOutput.model_validate(self.provider.extract(v, self.query))
         return o, validate_evidence(v, o, STAGE2_TAXONOMY)
 
+    def test_engineering_and_security_rubrics(self):
+        cases = [
+            ("DevOps Engineer", "настраивать CI/CD", "maintain CI/CD pipelines"),
+            ("QA Engineer", "разрабатывать автотесты", "perform regression testing"),
+            ("Cybersecurity Specialist", "анализировать события ИБ", "monitor security events"),
+        ]
+        for name in ("roles.json", "role_signals.json"):
+            self.provider = ContextRuleProvider(RoleRubric.load(ROOT / "examples" / name))
+            for role, ru, en in cases:
+                self.query = Query(role=role)
+                for duty in ("Обязанности: " + ru, "Responsibilities: " + en):
+                    with self.subTest(name=name, role=role, duty=duty):
+                        out, _ = self.get(duty)
+                        self.assertEqual(out.relevance, "relevant")
+                        self.assertEqual(out.role_assessment.primary_role, role)
+                out, _ = self.get("Требования: " + ru, title="Junior " + role)
+                self.assertNotEqual(out.relevance, "relevant")
+
+    def test_compositional_duties_and_security_grade(self):
+        self.provider = ContextRuleProvider(RoleRubric.load(ROOT / "examples/role_signals.json"))
+        for role, duty in [
+            ("DevOps Engineer", "Администрирование кластеров Kubernetes"),
+            ("DevOps Engineer", "Настройка и поддержка CI/CD"),
+            ("QA Engineer", "Составление тест-кейсов"),
+            ("QA Engineer", "Проведение интеграционного тестирования"),
+            ("Cybersecurity Specialist", "Мониторинг событий информационной безопасности"),
+            ("Cybersecurity Specialist", "Обработка алертов SIEM"),
+        ]:
+            self.query = Query(role=role)
+            for grade in ("Junior", "Senior"):
+                with self.subTest(duty=duty, grade=grade):
+                    out, _ = self.get("Обязанности: " + duty, title=grade + " " + role)
+                    self.assertEqual(out.role_assessment.primary_role, role)
+                    self.assertEqual(out.relevance, "relevant")
+            out, _ = self.get("Обязанности: Поддержка пользователей.\nТребования: Kubernetes, SIEM, CI/CD, API.")
+            self.assertNotEqual(out.relevance, "relevant")
+
     def test_title_does_not_decide_role(self):
         out, _ = self.get(DUTY, title="Project assistant")
         self.assertEqual(out.relevance, "relevant")

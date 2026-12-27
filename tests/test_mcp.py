@@ -107,6 +107,14 @@ class ToolTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceError,"synthetic_only"):
             ReadSession(db=self.db,extraction_run_id=real["run_id"],confirmed=True)
 
+    def test_compare_roles_rejects_same_role_with_different_case(self):
+        lower = self.analyze(self.a["import_run_id"], AI.lower())
+        first, vacancies, _ = load_market_report(self.db, self.a["run_id"])
+        second, other_vacancies, _ = load_market_report(self.db, lower["run_id"])
+        self.assertEqual(vacancies.keys(), other_vacancies.keys())
+        with self.assertRaisesRegex(SourceError, "incomparable_role_snapshots"):
+            compare_roles(first, second, vacancies, other_vacancies)
+
     def test_reports_and_comparable_roles(self):
         r,v,e=load_market_report(self.db,self.a["run_id"])
         b,bv,_=load_market_report(self.db,self.b["run_id"])

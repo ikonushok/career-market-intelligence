@@ -50,12 +50,16 @@ def get_top_skills(report, limit: int = 3, offset: int = 0):
 def compare_roles(first, second, first_vacancies, second_vacancies, limit: int = 3, offset: int = 0):
     """Only compare the same immutable corpus/rubric/provider with different target roles."""
     _limit(limit, offset)
+    def role_key(report):
+        role = report["query"]["role"]
+        return role.casefold() if role is not None else None
+
     common = ("import_run_id", "taxonomy_fingerprint", "role_rubric_fingerprint",
               "provider_config_fingerprint", "model_version", "prompt_version")
     if (any(first[k] != second[k] for k in common) or
             {k:v for k,v in first["query"].items() if k != "role"} !=
             {k:v for k,v in second["query"].items() if k != "role"} or
-            first["query"]["role"] == second["query"]["role"]):
+            role_key(first) == role_key(second)):
         raise SourceError("incomparable_role_snapshots")
     a = {x["skill_id"]: x for x in first["skills"]}
     b = {x["skill_id"]: x for x in second["skills"]}

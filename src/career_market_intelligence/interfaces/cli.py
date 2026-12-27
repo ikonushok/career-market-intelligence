@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     analyze.add_argument("--max-calls", type=int, default=3, help="limit fixture provider calls, 0 = cache only")
     def provider_options(command):
         command.add_argument("--provider", choices=("lexical", "local"), default="lexical")
-        command.add_argument("--max-calls", type=int, default=3, help="0 = no provider calls; maximum 60")
+        command.add_argument("--max-calls", type=int, default=3, help="0 = no provider calls; maximum 60 except offline bundle")
         command.add_argument("--confirm-synthetic-local", action="store_true",
                              help="attest synthetic data and a genuinely offline server (not a cloud proxy)")
         command.add_argument("--model")
@@ -85,16 +85,17 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--max-tokens", type=positive, default=1024)
         command.add_argument("--timeout", type=positive, default=90)
 
-    analysis = commands.add_parser("analyze", help="synthetic snapshot: lexical or explicitly opted-in local LLM")
+    analysis = commands.add_parser("analyze", help="analyze an imported snapshot with rules, a local bundle or a synthetic provider")
     analysis.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
     analysis.add_argument("--run-id", required=True)
     provider_options(analysis)
+    analysis.add_argument("--bundle", type=Path, help="trusted offline model directory, uses its own roles and taxonomy")
     analysis.add_argument("--context-rubric", type=Path,
                         help="versioned responsibility rubric: use offline context rules, not a semantic LLM")
     analysis.add_argument("--context-taxonomy",type=Path,help="optional versioned aliases/categories JSON for custom domains")
     analysis.add_argument("--target-role", help="evaluate an unfiltered snapshot for this rubric role")
     analysis.add_argument("--confirm-authorized-offline", action="store_true",
-                        help="confirm local processing rights for non-synthetic imported data (context rules only)")
+                        help="confirm local processing rights for local bundle or authorized context rules")
     local = commands.add_parser("extract-local", help="offline role and requirement extraction to private JSONL")
     local.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
     local.add_argument("--run-id", required=True)
@@ -231,10 +232,18 @@ def main(argv: list[str] | None = None) -> int:
                              ensure_ascii=False, indent=2))
             return 0
         if args.command == "analyze":
-            if not 0 <= args.max_calls <= 60:
+            if args.max_calls < 0 or (not args.bundle and args.max_calls > 60):
                 raise ExtractionError("unsupported_provider_or_budget")
             taxonomy=STAGE2_TAXONOMY
-            if args.context_rubric:
+            if args.bundle:
+                from career_market_intelligence.extraction.local.provider import BundleProvider
+                if args.provider != "lexical" or args.context_rubric or args.context_taxonomy:
+                    raise ExtractionError("conflicting_provider_selection")
+                if not args.confirm_authorized_offline:
+                    raise ExtractionError("offline_confirmation_required")
+                provider = BundleProvider(args.bundle)
+                taxonomy = provider.taxonomy
+            elif args.context_rubric:
                 if args.provider != "lexical":
                     raise ExtractionError("conflicting_provider_selection")
                 vocabulary=ContextVocabulary.load(args.context_taxonomy) if args.context_taxonomy else None
