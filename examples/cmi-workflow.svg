@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="442" viewBox="0 0 720 442" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="286" viewBox="0 0 720 286" role="img" aria-labelledby="title">
   <title id="title">Как CMI подбирает вакансии</title>
   <style>
     rect { fill:#f8fafc; stroke:#909cab; stroke-width:1.5 }
@@ -8,25 +8,23 @@
     .result { fill:#ebf3ff; stroke:#3074df }
     path { fill:none; stroke:#76818e; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
   </style>
-  <rect x="27" y="5" width="320" height="72" rx="19"/>
-  <text x="187" y="36">Файлы вакансий</text>
-  <text x="187" y="58">PDF, JSON, JSONL</text>
-  <rect x="27" y="125" width="320" height="72" rx="19"/>
-  <text x="187" y="167">Импорт и проверка дублей</text>
-  <rect x="373" y="125" width="320" height="72" rx="19"/>
-  <text x="533" y="167">Резюме и портфолио</text>
-  <rect x="27" y="245" width="320" height="72" rx="19" class="accent"/>
-  <text x="187" y="276">Требования вакансий</text>
-  <text x="187" y="298">и спрос на навыки</text>
-  <rect x="373" y="245" width="320" height="72" rx="19"/>
-  <text x="533" y="276">Подтверждённый опыт</text>
-  <text x="533" y="298">и ограничения кандидата</text>
-  <rect x="155" y="365" width="410" height="72" rx="19" class="result"/>
-  <text x="360" y="396">Подборка вакансий</text>
-  <text x="360" y="418">и рекомендации по резюме</text>
-  <path d="M187 77 V115 m-5 -5 5 5 5 -5"/>
-  <path d="M187 197 V235 m-5 -5 5 5 5 -5"/>
-  <path d="M533 197 V235 m-5 -5 5 5 5 -5"/>
-  <path d="M187 317 v14 q0 9 9 9 H267 q9 0 9 9 V355 m-5 -5 5 5 5 -5"/>
-  <path d="M533 317 v14 q0 9 -9 9 H453 q-9 0 -9 9 V355 m-5 -5 5 5 5 -5"/>
+  <rect x="27" y="5" width="320" height="42" rx="14"/>
+  <text x="187" y="32">Вакансии в PDF, JSON, JSONL</text>
+  <rect x="27" y="75" width="320" height="42" rx="14"/>
+  <text x="187" y="102">Импорт и проверка дублей</text>
+  <rect x="373" y="75" width="320" height="42" rx="14"/>
+  <text x="533" y="102">Резюме и портфолио</text>
+  <rect x="27" y="145" width="320" height="56" rx="14" class="accent"/>
+  <text x="187" y="169">Требования вакансий</text>
+  <text x="187" y="189">и спрос на навыки</text>
+  <rect x="373" y="145" width="320" height="56" rx="14"/>
+  <text x="533" y="169">Подтверждённый опыт</text>
+  <text x="533" y="189">и ограничения кандидата</text>
+  <rect x="110" y="229" width="500" height="52" rx="14" class="result"/>
+  <text x="360" y="261">Подборка вакансий и рекомендации по резюме</text>
+  <path d="M187 47 V69 m-4 -4 4 4 4 -4"/>
+  <path d="M187 117 V139 m-4 -4 4 4 4 -4"/>
+  <path d="M533 117 V139 m-4 -4 4 4 4 -4"/>
+  <path d="M187 201 v6 c0 4 2 6 6 6 H270 c4 0 6 2 6 6 V223 m-4 -4 4 4 4 -4"/>
+  <path d="M533 201 v6 c0 4 -2 6 -6 6 H450 c-4 0 -6 2 -6 6 V223 m-4 -4 4 4 4 -4"/>
 </svg>
