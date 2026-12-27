@@ -1,20 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="442" viewBox="0 0 720 442" role="img" aria-labelledby="title">
   <title id="title">Как CMI подбирает вакансии</title>
-  <!-- Keep label backgrounds opaque when the page and SVG use different themes. -->
   <style>
-    rect { fill:#ffffff; stroke:#a5afb9; stroke-width:1.5 }
+    rect { fill:#f8fafc; stroke:#909cab; stroke-width:1.5 }
     text { font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; text-anchor:middle; fill:#202830 }
     .choice { fill:#f4f6f8; stroke-dasharray:3 4 }
     .accent { fill:#eaf7ef; stroke:#229653 }
     .result { fill:#ebf3ff; stroke:#3074df }
     path { fill:none; stroke:#76818e; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
-    @media (prefers-color-scheme:dark) {
-      rect { fill:#181b20; stroke:#545c65 }
-      text { fill:#f0f3f6 }
-      .choice { fill:#111419 }
-      .accent { fill:#293d33; stroke:#2ba65a }
-      .result { fill:#2b3547; stroke:#4484ff }
-    }
   </style>
   <rect x="27" y="5" width="320" height="72" rx="19"/>
   <text x="187" y="36">Файлы вакансий</text>
