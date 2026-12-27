@@ -64,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--limit", type=positive, default=3, help="maximum PDFs inspected in this scan")
     pc.add_argument("--target", type=positive, default=500, help="new unique candidate target")
     pc.add_argument("--registry-out", type=Path, help="explicit new private CSV path; existing file is never overwritten")
+    from .collection import register as register_collection
+    register_collection(commands, positive)
     exp = commands.add_parser("export", help="read-only JSONL safe metadata (no source content)")
     exp.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
     exp.add_argument("--all-versions", action="store_true")
@@ -109,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--max-tokens", type=positive, default=1024)
     def profile_options(command):
         command.add_argument("--profile-id", required=True, help="opaque private ID, not a name or email")
-        command.add_argument("--profile-store", type=Path, default=Path("private/profiles"))
+        command.add_argument("--profile-store", type=Path, default=Path("data/profile"))
     profile_import = commands.add_parser("profile-import", help="explicit local private profile import")
     profile_options(profile_import)
     profile_import.add_argument("manifest", type=Path)
@@ -203,6 +205,10 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     report=match_vacancies(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of)
             print(json.dumps(report,ensure_ascii=False,indent=2))
+            return 0
+        if args.command == "collection":
+            from .collection import run as run_collection
+            print(json.dumps(run_collection(args), ensure_ascii=False, indent=2))
             return 0
         if args.command == "prepare-pdf-corpus":
             summary, rows = scan_hh_pdfs(args.directory, limit=args.limit, target=args.target,

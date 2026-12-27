@@ -17,6 +17,7 @@ from typing import Callable
 from career_market_intelligence.domain.models import digest
 from career_market_intelligence.sources.adapters import SourceError
 from career_market_intelligence.sources.pdf_reader import MAX_BYTES, PDFText, read_pdf
+from career_market_intelligence.sources.collection_policy import CardPolicy
 
 # Accept only a visible, direct HH vacancy URL in the locally extracted text.
 _HH_URL = re.compile(r"https?://(?:[a-z0-9-]+\.)?hh\.ru/vacancy/(\d{6,15})(?!\d)", re.I)
@@ -25,7 +26,7 @@ _FIELDS = ("hh_id", "url", "pdf", "status", "reason", "pages", "pages_text",
            "raw_sha256", "text_sha256", "duplicate_of")
 
 
-def historical_ids(registries: list[Path]) -> set[str]:
+def historical_ids(registries: list[Path], *, source: str = "hh") -> set[str]:
     """Use explicit, finalized historical registries, not provisional scan outputs."""
     found = set()
     for path in registries:
@@ -34,13 +35,14 @@ def historical_ids(registries: list[Path]) -> set[str]:
                 rows = csv.DictReader(stream)
                 fields = set(rows.fieldnames or ())
                 mixed = {"source", "source_id", "pdf_relative", "sha256"} <= fields
-                if "status" in fields or mixed == ("hh_id" in fields):
+                if "status" in fields or mixed == ("hh_id" in fields) or (not mixed and source != "hh"):
                     raise SourceError("historical_registry_schema_invalid")
                 for row in rows:
                     if mixed:
-                        if row.get("source") == "habr_career":
-                            continue
-                        if row.get("source") != "hh":
+                        if row.get("source") != source:
+                            other = row.get("source") or ""
+                            if other in {"hh", "habr_career"} or re.fullmatch(r"approved_[a-f0-9]{24}", other):
+                                continue
                             raise SourceError("historical_registry_schema_invalid")
                     supplied = row.get("source_id" if mixed else "hh_id")
                     value = supplied.strip() if isinstance(supplied, str) else ""
@@ -52,9 +54,34 @@ def historical_ids(registries: list[Path]) -> set[str]:
     return found
 
 
+def read_stable_pdf(path: Path) -> bytes:
+    """Read only regular, stable local files; never follow a final symlink."""
+    try:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        if not stat.S_ISREG(path.lstat().st_mode):
+            raise SourceError("pdf_not_regular_file")
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                raise SourceError("pdf_not_regular_file")
+            raw = stream.read(MAX_BYTES + 1)
+            after = os.fstat(stream.fileno())
+            current = path.lstat()
+            def signature(st):
+                return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+            if signature(before) != signature(after) or signature(after) != signature(current):
+                raise SourceError("pdf_file_changing")
+    except OSError:
+        raise SourceError("pdf_unreadable") from None
+    if len(raw) > MAX_BYTES:
+        raise SourceError("pdf_file_limit")
+    return raw
+
+
 def scan_hh_pdfs(directory: Path, *, limit: int, target: int,
                  exclude: set[str] | None = None,
-                 reader: Callable[[bytes], PDFText] = read_pdf) -> tuple[dict, list[dict]]:
+                 reader: Callable[[bytes], PDFText] = read_pdf,
+                 policy: CardPolicy | None = None) -> tuple[dict, list[dict]]:
     """Scan a cumulative, user-selected flat staging folder; no filesystem changes."""
     if limit < 1 or target < 1:
         raise SourceError("pdf_corpus_invalid_limit_or_target")
@@ -74,16 +101,9 @@ def scan_hh_pdfs(directory: Path, *, limit: int, target: int,
         row.update(pdf=str(path.absolute()), status="error")
         rows.append(row)
         try:
-            if not stat.S_ISREG(path.lstat().st_mode):
-                row["reason"] = "pdf_not_regular_file"
-                continue
-            with path.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
-        except OSError:
-            row["reason"] = "pdf_unreadable"
-            continue
-        if len(raw) > MAX_BYTES:
-            row["reason"] = "pdf_file_limit"
+            raw = read_stable_pdf(path)
+        except SourceError as exc:
+            row["reason"] = exc.code
             continue
         row["raw_sha256"] = hashlib.sha256(raw).hexdigest()
         parsed = reader(raw)
@@ -95,13 +115,13 @@ def scan_hh_pdfs(directory: Path, *, limit: int, target: int,
             continue
         text = "\n\n".join(parsed.pages)
         row["text_sha256"] = digest(text)
-        ids = set(_HH_URL.findall(text))
+        ids = policy.visible_ids(text) if policy is not None else set(_HH_URL.findall(text))
         if len(ids) != 1:
             row["status"] = "unknown"
             row["reason"] = "hh_id_not_found" if not ids else "hh_multiple_ids"
             continue
         hh_id = ids.pop()
-        row.update(hh_id=hh_id, url=f"https://hh.ru/vacancy/{hh_id}")
+        row.update(hh_id=hh_id, url=policy.url(hh_id) if policy is not None else f"https://hh.ru/vacancy/{hh_id}")
         if hh_id in exclude:
             row.update(status="historical", reason="historical_id")
             continue
@@ -120,7 +140,7 @@ def scan_hh_pdfs(directory: Path, *, limit: int, target: int,
     counts = Counter(r["status"] for r in rows)
     candidate_count = counts["candidate"]
     summary = {
-        "scope": "local_hh_pdf_preflight_only",
+        "scope": "local_pdf_preflight_only" if policy and not policy.is_hh else "local_hh_pdf_preflight_only",
         "pdf_files_found": len(paths), "scanned": len(rows),
         "unscanned": len(paths) - len(rows),
         "pending_downloads": sum(p.name.lower().endswith(".crdownload") for p in entries),

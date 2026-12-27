@@ -48,7 +48,7 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 ```bash
 .venv/bin/python -m pip install -e '.[local-inference]'
 .venv/bin/cmi extract-local --run-id "$RUN_ID" --db "$DEMO_DB" \
-  --bundle private/model --limit 3 --output "$DEMO_DIR/requirements.jsonl" \
+  --bundle data/model --limit 3 --output "$DEMO_DIR/requirements.jsonl" \
   --confirm-authorized-offline
 ```
 
@@ -97,12 +97,12 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 ```bash
 # Сначала короткая проверка; STAGE — заранее выбранная папка с PDF.
 .venv/bin/cmi prepare-pdf-corpus "$STAGE" --confirm-authorized \
-  --exclude-registry private/corpus/registry.csv \
+  --exclude-registry data/corpus/registry.csv \
   --target 500 --limit 3
 
 # Полная проверка накопительной папки и новый приватный реестр.
 .venv/bin/cmi prepare-pdf-corpus "$STAGE" --confirm-authorized \
-  --exclude-registry private/corpus/registry.csv \
+  --exclude-registry data/corpus/registry.csv \
   --target 500 --limit 1000 --registry-out "$PRIVATE_RUN/registry_scan.csv"
 ```
 
@@ -146,3 +146,39 @@ printf '%s\n' "$CMI_DEMO/report.html"
 Используйте абсолютные пути в конфигурации совместимого **локального клиента stdio**; клиент запускает команду, терминал не является интерактивным интерфейсом этого сервера. Для `compare_roles` дополнительно `--second-extraction-run-id SECOND_ID` того же корпуса; если не настроен, tool возвращает явную ошибку. Для market-only запуска не передавайте ни одного флага профиля. Tools: `search_vacancies`, `get_top_skills`, `compare_roles`, `analyze_skill_gap`, `match_vacancies`, `generate_learning_plan`. Только чтение, фиксированные запускающим пользователем DB/run/profile/version/as_of; paging 1–60, default 3. Изменение/удаление привязанных данных не даёт инструменту переключиться на новый профиль; перезапустите сервер для новой версии. Нет tools записи, импорта, сети, произвольных путей или LLM-вызовов. Протокол проверен SDK-клиентом в `tests/test_mcp.py`; интеграция с конкретным ChatGPT/Claude клиентом и доступ аккаунта ещё не проверены.
 
 **Не запускайте с реальным профилем или реальными вакансиями:** даже stdio-клиент может отправлять tool results своей модели. Подтверждения synthetic — явные attestations владельца, namespace `synthetic` не является автоматическим классификатором персональных данных. Передача реальных материалов через MCP HOLD до отдельных разрешений. CLI локального анализа остаётся доступен.
+
+## Возобновляемая очередь локального сбора <a id="collection"></a>
+
+[Пошаговый сценарий Chrome/PDF](collection/README.md). Все подкоманды требуют `--confirm-authorized` (права на локальную обработку). `RUN` — новый приватный каталог, создаваемый `init`; родитель должен существовать. Для первого запуска не нужны реестры.
+
+| Подкоманда после `cmi collection` | Действие |
+|---|---|
+| `init RUN --scope "поиск, регион, дата"` | Создать каталоги search/cards и приватную SQLite; повторное создание запрещено |
+| `add-search RUN PDF_OR_DIR --limit 100` | Сканировать один файл или непустую часть плоской папки, порядок имён файлов / страниц / аннотаций; default 3 PDF |
+| `status RUN` | Агрегаты очереди, последнее завершённое сканирование |
+| `batch RUN --size 15` | Предпросмотр следующих URL или прежняя активная партия; default 15, максимум 100 |
+| `start RUN --size 15 --confirm-batch TOKEN` | Подтвердить ровно предложенную партию; HH — ручной режим, вывод URL |
+| `scan RUN --limit 1000 --review-out review-01.csv` | Полный накопительный preflight и необязательный новый шаблон сверки |
+| `accept RUN ID --sha256 SHA --title "Название" --confirm-complete --limit 1000` | Повторная проверка и подтверждение одной карточки |
+| `accept-batch RUN REVIEW_CSV --confirm-complete --limit 1000` | Подтвердить до 100 проверенных строк атомарно за один полный скан |
+| `retry RUN ID --reason "Причина"` | Вернуть активный ID в ожидающие; не открывает вкладки |
+| `exclude RUN ID --reason "Причина"` | Исключить активный или ожидающий ID явно в рамках текущего scope |
+| `export RUN --format manifest\|registry\|exclusions --limit 1000` | Создать манифест, финальный CSV или список исключений (по одной команде), завершить очередь |
+
+Все указанные примеры дополняйте `--confirm-authorized`. `--limit` для scan/accept/export должен охватить **всю** папку cards, default 3; неполный скан, незавершённая загрузка или изменяющийся файл не разрешают принять документ. Шаблон `review-*.csv` содержит `id,sha256,title,complete_description`; заполните title, установите true только для лично проверенных PDF, удалите непроверенные строки. Ни одна запись не принимается, если хотя бы одна строка неверна. `accepted` — подтверждённые и не утратившие проверку, `pending` — не начатые, `active` — текущая партия, `active_review` — её диагностические состояния; `requires_review` не включает missing. Файлы unknown, unexpected, conflict и повреждённые показаны отдельно. Не смешивайте эти счётчики с рыночной частотой.
+
+Пример сверки с замороженным личным реестром владельца (только чтение исходников):
+
+```bash
+RUN="data/collection-hh-new"
+.venv/bin/cmi collection init "$RUN" --scope "AI Engineer; Москва/Россия; 2026-12-27" \
+  --exclude-registry data/corpus/registry.csv \
+  --exclude-reviewed data/corpus/quarantine/registry.csv \
+  --exclude-reason "Out of scope: actual work location Bishkek, outside Russia" \
+  --confirm-authorized
+.venv/bin/cmi collection add-search "$RUN" "$RUN/search" --limit 100 --confirm-authorized
+```
+
+В `--exclude-reviewed` допускается CSV `source,source_id,status,reason` со статусом `recorded_exclusion`; исключаются только точные причины, явно применимые к новому scope. История `--exclude-registry` использует финальные CSV, включая экспорт `accepted.csv`. Новый источник требует явно заданного точного origin/prefix; его приватный namespace указан в результате `init`/export. Автоматическое открытие разрешённого origin — только через `start --open-chrome --confirm-browser-authorized` и токен партии. HH всегда manual-only. Признак dispatch не доказывает создание вкладок; после прерывания автоматического повторного открытия нет. Автоматического закрытия нет.
+
+При `export` очередь финализируется, повторное добавление/подтверждение запрещено; новые документы собираются в новом каталоге. Каждый выходной файл создаётся только один раз. Манифест содержит SHA-256 подтверждённого PDF (`expected_sha256`); локальный PDF-импорт проверяет этот необязательный атрибут и отклоняет изменённые байты. Не изменяйте файлы после проверки/экспорта. По завершении выполните отдельный импорт в новую/выбранную базу, не в замороженный корпус.

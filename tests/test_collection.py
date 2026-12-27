@@ -1,0 +1,262 @@
+"""Offline collection regression tests: no real-site navigation or training."""
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
+from career_market_intelligence.domain.models import VacancyInput
+from career_market_intelligence.sources import collection
+from career_market_intelligence.sources.adapters import SourceError
+from career_market_intelligence.sources.collection_policy import CardPolicy, chrome_command
+from career_market_intelligence.sources.pdf_links import read_links
+from career_market_intelligence.sources.pdf import PDFFileAdapter
+from test_pdf import synthetic_pdf
+
+
+def search_pdf(page_urls):
+    writer = PdfWriter()
+    for urls in page_urls:
+        page = writer.add_blank_page(width=612, height=792)
+        refs = ArrayObject()
+        for url in urls:
+            action = DictionaryObject({NameObject("/S"): NameObject("/URI"),
+                                       NameObject("/URI"): TextStringObject(url)})
+            annotation = DictionaryObject({
+                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Link"),
+                NameObject("/Rect"): ArrayObject([NumberObject(n) for n in (0, 0, 30, 30)]),
+                NameObject("/A"): action,
+            })
+            refs.append(writer._add_object(annotation))
+        page[NameObject("/Annots")] = refs
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+class CollectionTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.run_path = self.root / "run"
+        self.policy = CardPolicy()
+        self.history = self.root / "history.csv"
+        self.history.write_text("hh_id\n100003\n")
+        self.exclusions = self.root / "exclusions.csv"
+        self.exclusions.write_text("source,source_id,status,reason\nhh,100004,recorded_exclusion,outside region\n"
+                                   "hh,100005,recorded_exclusion,missing final paragraph\n"
+                                   "hh,100006,extra_print_not_in_frozen_corpus,outside region\n")
+        collection.create_run(self.run_path, self.policy, "synthetic scope", [self.history],
+                              [self.exclusions], ["outside region"])
+
+    def add(self, ids, path=None, policy=None):
+        path = path or self.run_path / "search" / "search.pdf"
+        policy = policy or self.policy
+        path.write_bytes(search_pdf([[policy.url(i) for i in ids]]))
+        return collection.add_search(self.run_path, path, 3)
+
+    def start(self, size=15):
+        proposal = collection.batch(self.run_path, size)
+        return collection.start(self.run_path, size, proposal["confirmation"],
+                                open_browser=False, confirm_browser_authorized=False)
+
+    def card(self, identity, file="card.pdf", note="Full description", policy=None):
+        p = self.run_path / "cards" / file
+        p.write_bytes(synthetic_pdf([[note, (policy or self.policy).url(identity)]]))
+        return p
+
+    def test_annotations_order_filtering_duplicates_and_history(self):
+        p = self.run_path / "search" / "a.pdf"
+        p.write_bytes(search_pdf([[
+            "https://hh.ru/vacancy/100002?query=secret#fragment",
+            "https://hh.ru/applicant/vacancy_response?vacancyId=999999",
+            "https://hh.ru/vacancy/100001", "https://hh.ru/search/vacancy?page=1&search_session_id=secret",
+            "https://hh.ru/vacancy/100002", "https://hh.ru.evil.test/vacancy/999999",
+            "https://u@hh.ru/vacancy/999999", "https://hh.ru/vacancy/012345/extra",
+            "https://hh.ru/vacancy/100003", "https://hh.ru/vacancy/100004",
+            "javascript:alert(1)",
+        ], ["https://hh.ru/vacancy/100005", "https://hh.ru/vacancy/100006"]]))
+        self.assertEqual(read_links(p.read_bytes()).pages, 2)
+        result = collection.add_search(self.run_path, p, 3)
+        self.assertEqual((result["card_links"], result["unique_vacancies"], result["historical"],
+                          result["excluded"], result["new_candidates"]), (7, 6, 1, 1, 4))
+        self.assertEqual(result["pagination_page_indexes"], [1])
+        self.assertEqual([c["id"] for c in collection.batch(self.run_path, 15)["cards"]],
+                         ["100002", "100001", "100005", "100006"])
+        self.assertNotIn("secret", json.dumps(collection.batch(self.run_path, 15)))
+        again = collection.add_search(self.run_path, p, 3)
+        self.assertEqual(again["card_links"], 7)
+        self.assertEqual(again["repeated_input_files"], 1)
+        self.add(["100001", "100007"], p.with_name("b.pdf"))
+        self.assertEqual(collection.status(self.run_path)["unique_vacancies"], 7)
+        self.assertEqual(collection.status(self.run_path)["duplicate_card_links"], 2)
+
+    def test_folder_limit_corrupt_pdf_and_retry(self):
+        root = self.run_path / "search"
+        (root / "a.pdf").write_bytes(b"bad")
+        self.add(["100001"], root / "b.pdf")
+        result = collection.add_search(self.run_path, root, 1)
+        self.assertEqual(result["search_files_unscanned"], 1)
+        self.assertEqual(len(result["search_errors"]), 1)
+        self.assertEqual(result["failed_search_pdfs"], 1)
+        self.add(["100002"], root / "a.pdf")
+        self.assertEqual(collection.status(self.run_path)["unique_vacancies"], 2)
+
+    def test_confirm_resume_hh_hold_and_retry(self):
+        self.add(["100001", "100002"])
+        proposal = collection.batch(self.run_path, 1)
+        with self.assertRaises(SourceError):
+            collection.start(self.run_path, 1, "bad", open_browser=False, confirm_browser_authorized=False)
+        with patch("career_market_intelligence.sources.collection.launch_chrome") as launcher:
+            with self.assertRaisesRegex(SourceError, "hh_manual"):
+                collection.start(self.run_path, 1, proposal["confirmation"],
+                                 open_browser=True, confirm_browser_authorized=True)
+            launcher.assert_not_called()
+        self.start(1)
+        resumed = collection.batch(self.run_path, 15)
+        self.assertTrue(resumed["already_active"])
+        self.assertIsNone(resumed["confirmation"])
+        self.assertEqual(resumed["cards"][0]["id"], "100001")
+        collection.decide(self.run_path, "100001", "retry", "interrupted")
+        self.assertEqual(collection.status(self.run_path)["pending"], 2)
+        self.start(1)
+        collection.decide(self.run_path, "100001", "exclude", "not relevant")
+        self.assertEqual(collection.batch(self.run_path, 15)["cards"][0]["id"], "100002")
+
+    def test_pdf_validation_expected_id_duplicates_conflicts_and_manifest(self):
+        self.add(["100001"])
+        self.start()
+        card = self.card("100001")
+        self.card("100099", "unexpected.pdf")
+        (card.parent / "copy.pdf").write_bytes(card.read_bytes())
+        report = collection.scan(self.run_path, 10)
+        statuses = {r["pdf"]: r["status"] for r in report["files"]}
+        self.assertEqual(statuses, {"card.pdf": "candidate", "copy.pdf": "duplicate", "unexpected.pdf": "unexpected"})
+        sha = next(r["sha256"] for r in report["files"] if r["pdf"] == "card.pdf")
+        with self.assertRaises(SourceError):
+            collection.accept(self.run_path, "100099", sha, "Wrong ID", 10)
+        self.card("100001", "conflict.pdf", "Different bytes")
+        self.assertEqual(collection.scan(self.run_path, 10)["active_review"], {"conflict": 1})
+        with self.assertRaises(SourceError):
+            collection.accept(self.run_path, "100001", sha, "Synthetic", 10)
+        (card.parent / "conflict.pdf").unlink()
+        (card.parent / "unfinished.pdf.crdownload").write_bytes(b"not complete")
+        self.assertFalse(collection.scan(self.run_path, 10)["scan"]["queue_updated"])
+        with self.assertRaises(SourceError):
+            collection.accept(self.run_path, "100001", sha, "Synthetic", 10)
+        (card.parent / "unfinished.pdf.crdownload").unlink()
+        result = collection.accept(self.run_path, "100001", sha, "Synthetic", 10)
+        self.assertEqual(result["accepted"], 1)
+        collection.export_manifest(self.run_path, 10)
+        manifest = json.loads((self.run_path / "manifest.json").read_text())
+        row = manifest[0].copy()
+        self.assertEqual(row.pop("path"), "cards/card.pdf")
+        self.assertTrue(row.pop("complete_description"))
+        self.assertEqual(row.pop("expected_sha256"), sha)
+        VacancyInput.model_validate({**row, "description": "test"})
+        collection.export_manifest(self.run_path, 10, "registry")
+        with self.assertRaises(SourceError):
+            collection.export_manifest(self.run_path, 10)
+        self.card("100001", note="changed")
+        # Existing manifest cannot import a different file under the confirmed ID.
+        adapter = PDFFileAdapter(self.run_path / "manifest.json", "hh")
+        self.assertEqual(adapter.page(0, 3).rows[0].load().error, "pdf_manifest_sha_mismatch")
+        with self.assertRaises(SourceError):
+            collection.export_manifest(self.run_path, 10)
+        self.assertEqual(collection.status(self.run_path)["accepted"], 0)
+
+    def test_accept_batch_all_or_none_and_finalize(self):
+        self.add(["100001", "100002"])
+        self.start()
+        self.card("100001", "a.pdf")
+        self.card("100002", "b.pdf")
+        rows = collection.scan(self.run_path, 10, "review-01.csv")["files"]
+        with self.assertRaises(SourceError):
+            collection.reviewed_cards(self.run_path / "review-01.csv")
+        with self.assertRaises(SourceError):
+            collection.scan(self.run_path, 10, "../escape.csv")
+        decisions = [(r["id"], r["sha256"], "Synthetic") for r in rows]
+        with self.assertRaises(SourceError):
+            collection.accept_many(self.run_path, [decisions[0], ("100002", "invalid", "Synthetic")], 10)
+        self.assertEqual(collection.status(self.run_path)["accepted"], 0)
+        review = self.root / "review.csv"
+        review.write_text("id,sha256,title,complete_description\n" + "".join(
+            f"{i},{sha},{title},true\n" for i, sha, title in decisions))
+        self.assertEqual(collection.accept_many(self.run_path, collection.reviewed_cards(review), 10)["accepted"], 2)
+        collection.export_manifest(self.run_path, 10, "registry")
+        self.assertTrue(collection.status(self.run_path)["finalized"])
+        with self.assertRaises(SourceError):
+            self.add(["100009"])
+        # Simulate interrupted export after file creation, before DB commit.
+        second = self.root / "interrupted"
+        collection.create_run(second, self.policy, "scope", [], [], [])
+        (second / "manifest.json").write_text("partial")
+        self.assertTrue(collection.status(second)["finalized"])
+        with self.assertRaises(SourceError):
+            collection.add_search(second, self.run_path / "search" / "search.pdf", 3)
+
+    def test_bad_pdf_and_symlink_no_read(self):
+        self.add(["100001"])
+        self.start()
+        (self.run_path / "cards" / "bad.pdf").write_bytes(b"bad")
+        outside = self.root / "outside.pdf"
+        outside.write_bytes(synthetic_pdf([["https://hh.ru/vacancy/100001"]]))
+        (self.run_path / "cards" / "link.pdf").symlink_to(outside)
+        rows = collection.scan(self.run_path, 10)["files"]
+        self.assertEqual({r["status"] for r in rows}, {"error"})
+        self.assertTrue(outside.exists())
+        with self.assertRaises(SourceError):
+            collection.create_run(self.run_path, self.policy, "scope", [], [], [])
+
+    def test_generic_local_browser_dispatch_and_recovery_on_failure(self):
+        policy = CardPolicy("http://127.0.0.1:8765", "/card/")
+        self.run_path = self.root / "local"
+        collection.create_run(self.run_path, policy, "local test pages", [], [], [])
+        self.add(["100001", "100002"], policy=policy)
+        proposal = collection.batch(self.run_path, 2)
+        with self.assertRaises(SourceError):
+            collection.start(self.run_path, 2, proposal["confirmation"], open_browser=True,
+                             confirm_browser_authorized=False)
+        with patch("career_market_intelligence.sources.collection_policy.sys.platform", "darwin"):
+            self.assertEqual(chrome_command(policy, [policy.url("100001")]),
+                             ["/usr/bin/open", "-a", "Google Chrome", policy.url("100001")])
+            with patch("career_market_intelligence.sources.collection.launch_chrome",
+                       side_effect=SourceError("collection_browser_dispatch_uncertain")) as launch:
+                with self.assertRaises(SourceError):
+                    collection.start(self.run_path, 2, proposal["confirmation"], open_browser=True,
+                                     confirm_browser_authorized=True)
+                launch.assert_called_once()
+        self.assertTrue(collection.batch(self.run_path, 1)["already_active"])
+        self.assertEqual(collection.status(self.run_path)["active"], 2)
+
+    def test_unsafe_origins_and_direct_urls(self):
+        for origin in ("https://www.hh.ru", "https://hh.kz", "https://hh.ru.evil.test",
+                       "https://headhunter.ru", "https://example.test:443", "https://x@other.test",
+                       "https://other.test/", "file:///tmp", "http://other.test"):
+            with self.subTest(origin=origin), self.assertRaises(SourceError):
+                CardPolicy(origin)
+        for url in ("https://hh.ru/vacancy/123456/other", "https://hh.ru/vacancy/123456%2F",
+                    "https://hh.ru@other.test/vacancy/123456", "https://hh.ru:443/vacancy/123456",
+                    "https://hh.ru/vacancy/123456x", "https://hh.ru/vacancy/１２３４５６"):
+            self.assertIsNone(self.policy.direct_id(url))
+        with self.assertRaises(SourceError):
+            chrome_command(CardPolicy("https://allowed.test"), ["https://allowed.test/vacancy/123456?x=y"])
+
+    def test_cli_confirmation_and_reopen(self):
+        command = [sys.executable, "-m", "career_market_intelligence.interfaces.cli", "collection", "status", str(self.run_path)]
+        missing = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(missing.returncode, 0)
+        result = subprocess.run(command + ["--confirm-authorized"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["unique_vacancies"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import stat
 from collections import OrderedDict
 from pathlib import Path
@@ -75,7 +76,10 @@ class PDFFileAdapter:
 
         if not isinstance(entry, dict):
             return reject("pdf_manifest_row_invalid")
-        metadata = {k: v for k, v in entry.items() if k not in ("path", "complete_description")}
+        metadata = {k: v for k, v in entry.items() if k not in ("path", "complete_description", "expected_sha256")}
+        expected_sha = entry.get("expected_sha256")
+        if "expected_sha256" in entry and (not isinstance(expected_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", expected_sha)):
+            return reject("pdf_manifest_sha_invalid")
         path = entry.get("path")
         # Explicit source_id and title are supplied; never infer identity from path.
         if (not isinstance(path, str) or not path or "\x00" in path
@@ -100,6 +104,8 @@ class PDFFileAdapter:
         if len(raw) > MAX_BYTES:
             return reject("pdf_file_limit")
         receipt.raw_sha256 = hashlib.sha256(raw).hexdigest()
+        if expected_sha is not None and receipt.raw_sha256 != expected_sha:
+            return reject("pdf_manifest_sha_mismatch")
         parsed = self._parsed.get(receipt.raw_sha256)
         if parsed is None:
             parsed = self.reader(raw)
