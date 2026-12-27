@@ -7,7 +7,14 @@ name = "career-market-intelligence"
 version = "0.1.0.dev0"
 description = "Local evidence-oriented career market intelligence"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.10,<3"]
+dependencies = [
+    "pydantic>=2.10,<3",
+    "pypdf>=6.21.4,<7",
+    "mcp>=1.30.0,<2",
+]
+
+[project.optional-dependencies]
+local-inference = ["numpy>=2,<3", "safetensors>=0.5,<1", "tokenizers>=0.21,<1"]
 
 [project.scripts]
 cmi = "career_market_intelligence.interfaces.cli:main"

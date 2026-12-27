@@ -26,38 +26,37 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 
 Первый импорт: 3 inserted; повтор: 3 unchanged, все version=1. Извлечение на этапе 1 остаётся not_processed. В отдельном replay — N=3 на **вымышленных, вручную подготовленных** ответах; второй replay только из точного кеша. Это не измерение качества LLM.
 
-### Этап 2: словарный baseline и development benchmark (офлайн)
+<a id="context-roles"></a>
 
-В отдельном временном каталоге выполните:
+## Роли и требования
 
-```bash
-DEMO_DIR=$(mktemp -d)
-DEMO_DB="$DEMO_DIR/market.sqlite3"
-.venv/bin/cmi import examples/vacancies.jsonl --confirm-authorized --db "$DEMO_DB" \
-  --role 'ML Engineering Leadership' --region Russia > "$DEMO_DIR/import.json"
-RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$DEMO_DIR/import.json")
-.venv/bin/cmi analyze --db "$DEMO_DB" --run-id "$RUN_ID" --provider lexical
-.venv/bin/cmi analyze --db "$DEMO_DB" --run-id "$RUN_ID" --provider lexical --max-calls 0
-
-.venv/bin/cmi benchmark-extraction examples/extraction_dev_v1.jsonl --provider lexical --max-calls 40
-```
-
-Первая команда анализа на этом срезе: N=1, Python/CI/CD/model evaluation по 1/1; повтор: один cache hit, 0 вызовов провайдера. Benchmark работает без БД и кеша, не передаёт эталонные метки провайдеру. Вход — 40 вручную составленных вымышленных кейсов (20 на роль); 40 вызовов локального словаря, 0 LLM. [Замороженный результат](../experiments/stage2_lexical_dev_v1.json) — development, не независимый holdout. Методика, фактическое качество и оставшиеся критерии — [спецификация](product_spec.md) и [прогресс](project_progress.md). По умолчанию обе команды делают до 3 вызовов; 0 — без провайдера, максимум 60. Неполная обработка/ошибки дают ненулевой exit code; unknown и причины сохраняются в отчёте. `analyze` и `benchmark-extraction` пока предназначены только для синтетики.
-
-### Holdout: структурная проверка и слепая разметка
+Для анализа по правилам выберите словарь ролей. Простой пример находится в `examples/roles.json`, составные признаки с действием и объектом приведены в `examples/role_signals.json`. При работе с реальными документами добавьте `--confirm-authorized-offline`.
 
 ```bash
-.venv/bin/cmi check-holdout examples/extraction_holdout_draft_v2.jsonl \
-  --development examples/extraction_dev_v1.jsonl \
-  --previous examples/extraction_holdout_draft_v1.jsonl \
-  --review experiments/stage2_holdout_review_v2.jsonl
+.venv/bin/cmi analyze --db "$DEMO_DB" --run-id "$RUN_ID" \
+  --context-rubric examples/roles.json --target-role 'AI Engineering Leadership'
 ```
 
-20 синтетических кейсов (10+10), проверка schema/цитат/непересечения с замороженным dev v1; для v2 `--previous` обязателен и проверяет хеш v1, четыре замены и 16 неизменных входов. Никакого scoring. Для независимого оценщика заменить `--review PATH` на `--blind` и сохранить stdout как JSONL вне development-контекста. Передать только этот вход и рубрику из [спецификации](product_spec.md#stage-2--holdout-v1-независимая-разметка-и-freeze); получить независимо размеченный JSONL, затем добавить `--review PATH` вместо `--blind` для сверки. Команда не подтверждает независимость и не разрешает freeze автоматически. Draft нельзя передавать в `benchmark-extraction`. Финальный freeze и scoring — только после независимой проверки и решения владельца. Исторический v1 проверяется с draft/review v1 без `--previous`. Real Holdout 50 не поддерживается текущим preflight: отдельная методика и permission gate в [спецификации](product_spec.md#stage-2--real-holdout-протокол-50-кейсов-до-сбора). Не использовать существующий synthetic evaluator для реальных вакансий.
+Правила ищут подтверждения в обязанностях. Действие, объект и контекст должны совпасть на разных участках текста. Звёздочка означает префикс. Параметр `max_span_tokens` ограничивает расстояние между совпадениями. Области `nearby_duty` и `duty_block` допускают прямое подтверждение в соседней обязанности внутри одной секции. При равном числе подтверждений основная роль остаётся неопределённой.
+
+<a id="extract-local"></a>
+
+## Извлечение с локальными весами
+
+Используйте доверенный комплект [указанного формата](architecture.md#model-bundle). Пример рассчитан на существующий импорт из раздела выше, максимум три записи. Веса не скачиваются автоматически. Команда установки нужна только при отсутствии дополнительных библиотек.
+
+```bash
+.venv/bin/python -m pip install -e '.[local-inference]'
+.venv/bin/cmi extract-local --run-id "$RUN_ID" --db "$DEMO_DB" \
+  --bundle private/model --limit 3 --output "$DEMO_DIR/requirements.jsonl" \
+  --confirm-authorized-offline
+```
+
+Команда проверяет целостность комплекта и открывает базу только для чтения. При превышении лимита увеличьте его явно. Для следующего запуска задайте новое имя файла. В терминал выводятся количество записей, справочник ролей и идентификатор модели. JSONL содержит исходные цитаты, поэтому храните его в закрытой папке. Профиль и MCP используют результаты `analyze` из SQLite.
 
 ### Выбор LLM-провайдера (офлайн-проверка конфигурации)
 
-Цель MVP — LLM-agnostic: BYOK с собственным API-доступом пользователя или использование продукта из AI-ассистента через будущий MCP. Подписка на чат не гарантирует API-доступ, MCP не предоставляет серверу внутренний LLM API; локальная модель опциональна. Для cloud live пока нет транспорта, секреты не читаются. Три mock-профиля API покрывают строгую JSON schema, JSON object и Anthropic Messages; конкретная совместимость ещё не подтверждена.
+Цель MVP — LLM-agnostic: BYOK с собственным API-доступом пользователя или использование продукта из AI-ассистента через локальный MCP stdio (синтетический режим). Подписка на чат не гарантирует API-доступ, MCP не предоставляет серверу внутренний LLM API; локальная модель опциональна. Для cloud live пока нет транспорта, секреты не читаются. Три mock-профиля API покрывают строгую JSON schema, JSON object и Anthropic Messages; конкретная совместимость ещё не подтверждена.
 
 ```bash
 .venv/bin/cmi check-provider --service openai --protocol chat-json-schema --model example-model --model-revision example-revision
@@ -65,7 +64,7 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 .venv/bin/cmi check-provider --service anthropic --protocol anthropic-messages --model example-model --model-revision example-revision
 ```
 
-Это примеры формы конфигурации, не реальные model IDs или запросы. `wire_capabilities` описывает формат, поддержанный адаптером, а не фактическую совместимость модели. `status=valid_shape_only`, `connection=HOLD_live_not_implemented_or_authorized`, `network_calls=0`. Cloud mock usage разделяет input/output/total и реальные показатели остаются null; стоимость не измерена. Cloud mock извлечение и cache/benchmark проверяются в `tests/test_stage2.py`, не доступны как live CLI provider. Не указывать здесь API-ключ или персональные данные.
+Примеры проверяют локальную конфигурацию адаптера. Расходов и обращения к внешнему API при проверке нет.
 
 **Подключение локальной модели — отложено и опционально.** В будущем (после отдельного согласования) `--provider local` требует `--confirm-synthetic-local --model MODEL --model-revision REVISION` и запущенный действительно офлайн OpenAI-compatible сервер на `127.0.0.1` (порт через `--port`, default 11434). `--model-revision` должен меняться при изменении весов/конфигурации; это заявленная владельцем версия, не автоматическая проверка весов. Дополнительные ограничения: `--max-tokens` (default 1024, ≤4096) и `--timeout` (default 90 с, ≤120). Сервер не должен быть облачным прокси. Внешние провайдеры пока не подключаются реально; проверены только mock wire contracts. Ни реальную модель, ни сервер пока не запускали; совместимость конкретной модели с JSON schema ещё предстоит проверить. При отказе/некорректной схеме/rate limit дальнейшие незакешированные вызовы останавливаются, автоматических повторов нет. Локальный адаптер не разрешает реальные HH вакансии.
 
@@ -73,21 +72,77 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 
 `cmi import PATH --confirm-authorized` принимает JSON-массив или JSONL, обязательные поля source_id, title, description; опциональные метаданные см. спецификацию. Default limit=3; доступны `--limit`, `--page-size`, `--max-pages`, `--source`, `--role`, `--region`, `--published-from`, `--published-to`. Фильтры exact по метаданным, неизвестные не исключаются автоматически. `--source` — стабильный namespace источника. `--confirm-authorized` означает, что пользователь подтвердил право на локальный импорт/хранение; это не автоматическая правовая проверка. Ненулевой exit code при ошибках, отчёт с counters остаётся доступен, успешные записи и снимок сохраняются. Coverage complete означает, что предоставленные строки рассмотрены, не что они успешно извлечены или представляют весь рынок.
 
-Safe export возвращает лишь hashed canonical_id, version, collected_at, статусы этапа 1, не сырые URL/описания/компании/профили. Сырые вакансии из разрешённого импорта остаются в приватном SQLite; не включать их или SQLite в Git. HH live search smoke требует явного одобрения (см. ниже); detail/retention и реальные данные внешнему LLM — HOLD. Mock HH не является сетевым адаптером. Не подавать личные данные или секреты.
+Экспорт содержит хеш идентификатора, версию, дату и статусы импорта. Исходные тексты и ссылки остаются в приватной базе SQLite. Не публикуйте базу и не передавайте её внешним моделям.
 
-### Проверка доступа к официальному HH API
+### Локальный PDF-импорт <a id="pdf-import"></a>
 
-**HOLD:** стандартная форма HH больше не поддерживает соискателей, а [новые правила HH](https://hh.ru/blog/dostup-k-vakansiyam-cherez-api-hh-ru) предусматривают отключение выдачи вакансий по токену приложения 08.02.2027. Не подавать несоответствующую заявку и не запускать команду без отдельного подтверждения HH допустимого доступа. Если HH письменно подтвердит личный поиск и выдаст подходящий токен, следовать [документации HH](https://api.hh.ru/openapi/redoc). Не использовать токен соискателя, если достаточно разрешённого токена приложения. Схема прав и ограничений — [vacancy_sources.md](vacancy_sources.md#12-personal-hh). Секреты не помещать в аргументы, историю shell, Git или чат.
+Для [штатного браузерного сценария](vacancy_sources.md#browser-assisted-pdf) сначала задайте параметры поиска и лимит, получите разрешённые объявления в обычном интерфейсе сайта, сохраните их локально в PDF (вручную или с допустимой помощью браузерного ассистента), зафиксируйте stable ID и полноту. CMI не обращается к сайту на этом шаге. Подготовьте приватный JSON-manifest: одна разрешённая PDF-вакансия на строку массива, путь относительно manifest или явный абсолютный путь; stable source_id и title задаёт пользователь. `complete_description=true` — явное подтверждение полноты описания, не автоматическая проверка. Без него запись unknown и не попадает в snapshot.
 
-Только после такого одобрения на macOS/zsh (в своей терминальной сессии):
-
-```zsh
-read -rs 'CMI_HH_ACCESS_TOKEN?HH application token: '; echo
-export CMI_HH_ACCESS_TOKEN
-read -r 'CMI_HH_USER_AGENT?App name/version (contact email): '
-export CMI_HH_USER_AGENT
-.venv/bin/cmi check-hh --confirm-access --text 'ML Team Lead' --area 113 --limit 3
-unset CMI_HH_ACCESS_TOKEN CMI_HH_USER_AGENT
+```json
+[
+  {"path":"vacancy.pdf","source_id":"demo-1","title":"Synthetic position","complete_description":true}
+]
 ```
 
-Команда делает один HTTPS GET /vacancies без ретраев и redirect; токен и идентифицирующий contact User-Agent передаются только официальному хосту api.hh.ru. Вывод — количество результатов и статус, без текста, ID, контактов или записи в БД. 401/403/CAPTCHA/429 — остановка, не обходить. Успех доказывает только search access с этим токеном; retrieval деталей, постоянное хранение, обработка реальных материалов и передача LLM пока не реализованы/не подтверждены. По умолчанию существующий импорт и analyze остаются offline. Не выдавать реальные данные за synthetic.
+```bash
+.venv/bin/cmi import manifest.json --pdf-manifest --source authorized_local --confirm-authorized --limit 3
+```
+
+Не храните реальные manifest/PDF в Git. Отчёт включает `documents` и `document_counts` (счётчики страниц отдельно от страниц выдачи); ошибка/partial/unknown видимы, даже если остальные записи сохранены. Путь/текст не выводятся. OCR не выполняется; повторная копия файла не меняет stable ID, разные ID с одинаковым содержимым помечаются отдельно. Разрешение на импорт не разрешает внешнюю LLM или live-источник. [Контракт и ограничения](product_spec.md#offline-pilot-priorities).
+
+### Подготовка накопительного HH PDF-корпуса <a id="prepare-pdf-corpus"></a>
+
+Следуйте [пошаговой инструкции сбора](collection/README.md) и [разрешённому браузерному сценарию](vacancy_sources.md#browser-assisted-pdf); сохраняйте выбранные вакансии в отдельную накопительную папку. Команда выполняет только явно запущенную локальную проверку её непосредственных PDF-файлов (не рекурсивно), используя тот же PDF reader и ограничения, что PDF-1. Без опции `--registry-out` нет записи на диск; исходные PDF не копируются, не перемещаются и не удаляются.
+
+```bash
+# Сначала короткая проверка; STAGE — заранее выбранная папка с PDF.
+.venv/bin/cmi prepare-pdf-corpus "$STAGE" --confirm-authorized \
+  --exclude-registry private/corpus/registry.csv \
+  --target 500 --limit 3
+
+# Полная проверка накопительной папки и новый приватный реестр.
+.venv/bin/cmi prepare-pdf-corpus "$STAGE" --confirm-authorized \
+  --exclude-registry private/corpus/registry.csv \
+  --target 500 --limit 1000 --registry-out "$PRIVATE_RUN/registry_scan.csv"
+```
+
+`--limit` — число проверяемых PDF (по умолчанию 3), `--target` — желаемое число **новых уникальных кандидатов** (по умолчанию 500). `--exclude-registry` можно повторить для финализированных исторических CSV с колонкой `hh_id` или смешанных реестров с `source`, `source_id`, `pdf_relative` и `sha256`; предварительные scan-реестры этой команды не принимаются в качестве исторического эталона. Учитываются только ID из переданных реестров. Сверяйте отдельные списки исключений дополнительно. `complete_scan=false` и `unscanned` показывают, что лимит не охватил всю папку; повторите с достаточным `--limit`. Повторный запуск на той же накопительной папке пересчитывает её целиком, не накапливая двойной счёт. `pending_downloads` — наличие незавершённых файлов Chrome `.crdownload`, они не читаются.
+
+Кандидат означает успешно прочитанный текст всех страниц и один однозначный ID, найденный в **видимом локальном URL**, не в имени файла. Исторические ID, точные PDF-копии, конфликты разного содержимого одного ID, unknown и parser errors считаются отдельно. Разные ID с похожим содержимым требуют отдельной проверки региональных/семантических копий. `candidate_target_reached` означает достижение числа кандидатных ID, **не** подтверждённую полноту 500 вакансий. Приватный CSV (новый файл, без перезаписи, с локальными путями/URL/хешами) предназначен для проверки и подготовки существующего PDF manifest; `source_id`, `title` и `complete_description=true` в manifest подтверждает владелец. Не включайте рабочий реестр и PDF в Git; каталог назначения CSV должен существовать.
+
+## Приватный профиль, подбор и отчёт <a id="profile-matching"></a>
+
+Полностью локальный **синтетический** сценарий (новая БД, без сети и модели). Для реального разрешённого PDF используйте отдельный manifest и реальный namespace источника, не `synthetic`; при `analyze` дополнительно `--confirm-authorized-offline`. Никогда не передавайте реальные данные в synthetic demo или внешний чат.
+
+```bash
+umask 077
+CMI_DEMO=$(mktemp -d)
+CMI_DB="$CMI_DEMO/market.sqlite3"
+.venv/bin/cmi import examples/profile_demo/vacancies.jsonl --confirm-authorized --db "$CMI_DB" > "$CMI_DEMO/import.json"
+IMPORT_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$CMI_DEMO/import.json")
+.venv/bin/cmi analyze --db "$CMI_DB" --run-id "$IMPORT_ID" --context-rubric examples/roles.json --target-role 'AI Engineering Leadership' > "$CMI_DEMO/market.json"
+MARKET_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$CMI_DEMO/market.json")
+.venv/bin/cmi profile-import examples/profile_demo/manifest.json --profile-store "$CMI_DEMO/profiles" --profile-id demo --confirm-authorized
+.venv/bin/cmi profile-report --db "$CMI_DB" --extraction-run-id "$MARKET_ID" --profile-store "$CMI_DEMO/profiles" --profile-id demo --version 1 --as-of 2026-12-24 --confirm-private-output --format html > "$CMI_DEMO/report.html"
+printf '%s\n' "$CMI_DEMO/report.html"
+```
+
+Откройте локальный `report.html` в браузере. В нём матрица компетенций, shortlist с отдельными ограничениями, действия развития и структурированные доказательства. Это не публичный HTML-макет README. Форматы `json` (default), `markdown`, `html`; HTML не выполняет JavaScript, не содержит внешних ресурсов и экранирует текст. Не сохранять приватные отчёты в tracked paths: они могут содержать названия, ссылки и отсылки к профилю.
+
+- Manifest (пример `examples/profile_demo/manifest.json`): taxonomy version/fingerprint, список явно выбранных `.pdf`, `.docx`, `.txt`/`.md` файлов с document_id, source_ref, asset_type, captured_at, evidence с точной цитатой (при неоднозначности — start), canonical skill ID, assertion, verification_status и явным attestation для подтверждения. `independently-verified` — маркировка владельца на основе внешнего доказательства, CMI не заверяет её самостоятельно. План/цель не доказывают опыт. LinkedIn/GitHub — локальные snapshots, без авторизации или скачивания. Для своей таксономии используйте тот же `--context-taxonomy PATH` в `analyze` и `profile-import`.
+- `profile-show --profile-store PATH --profile-id ID --version N --confirm-private-output` читает метаданные документов и evidence (без целого текста). `profile-gap`, `profile-match`, `profile-plan` принимают те же флаги, что `profile-report` (без `--format`); gap/plan также `--scope` (если задан, строгое соответствие области). `--target-asset` default resume. Для воспроизводимости явно фиксируйте версию и `--as-of`. `profile-delete --profile-store PATH --profile-id ID --confirm-delete` удаляет все версии из этого хранилища; исходники, экспорт, резервные копии и forensic traces не удаляются. Не запускайте удаление одновременно с импортом/другими процессами. Профиль хранится отдельно, папка 0700 / БД 0600 POSIX, id непрозрачный, не имя или email.
+- `market-search --db "$CMI_DB" --extraction-run-id "$MARKET_ID" --query Python --confirm-authorized-offline`; `market-skills` с теми же флагами без query. `--limit` 1–60 (default 3), `--offset` default 0. Search — только processed/relevant из snapshot, BM25, не обращение к источнику; частоты всегда по полному N. Для `compare-roles` сделайте второй `analyze` на том же **не отфильтрованном по роли** import snapshot с другой ролью rubric, затем `compare-roles --db "$CMI_DB" --extraction-run-id "$MARKET_ID" --second-extraction-run-id SECOND_ID --confirm-authorized-offline`. Неподходящий snapshot отклоняется; overlap/union и N раздельно, пустой N означает undefined.
+
+### Локальный MCP stdio (синтетика) <a id="mcp-stdio"></a>
+
+Официальный Python SDK `mcp` 1.30.0 установлен в проектной `.venv`; CLI поднимает только stdio, не HTTP/SSE или публичный сервер. Пример с переменными из quickstart выше:
+
+```bash
+.venv/bin/cmi mcp --db "$CMI_DB" --extraction-run-id "$MARKET_ID" \
+  --confirm-synthetic-output --profile-store "$CMI_DEMO/profiles" --profile-id demo \
+  --version 1 --as-of 2026-12-24 --confirm-synthetic-profile-output
+```
+
+Используйте абсолютные пути в конфигурации совместимого **локального клиента stdio**; клиент запускает команду, терминал не является интерактивным интерфейсом этого сервера. Для `compare_roles` дополнительно `--second-extraction-run-id SECOND_ID` того же корпуса; если не настроен, tool возвращает явную ошибку. Для market-only запуска не передавайте ни одного флага профиля. Tools: `search_vacancies`, `get_top_skills`, `compare_roles`, `analyze_skill_gap`, `match_vacancies`, `generate_learning_plan`. Только чтение, фиксированные запускающим пользователем DB/run/profile/version/as_of; paging 1–60, default 3. Изменение/удаление привязанных данных не даёт инструменту переключиться на новый профиль; перезапустите сервер для новой версии. Нет tools записи, импорта, сети, произвольных путей или LLM-вызовов. Протокол проверен SDK-клиентом в `tests/test_mcp.py`; интеграция с конкретным ChatGPT/Claude клиентом и доступ аккаунта ещё не проверены.
+
+**Не запускайте с реальным профилем или реальными вакансиями:** даже stdio-клиент может отправлять tool results своей модели. Подтверждения synthetic — явные attestations владельца, namespace `synthetic` не является автоматическим классификатором персональных данных. Передача реальных материалов через MCP HOLD до отдельных разрешений. CLI локального анализа остаётся доступен.

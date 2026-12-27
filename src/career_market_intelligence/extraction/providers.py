@@ -155,6 +155,8 @@ def _token_count(value: object) -> int | None:
 class QuotedChatProvider:
     """Shared, bounded evidence contract; concrete adapters select the wire format."""
     prompt_version = "quoted-evidence-v1"
+    system_prompt = SYSTEM_PROMPT
+    example_output = '{"relevance":"unknown","mentions":[]}'
     error_prefix = "local"
 
     def _init_usage(self):
@@ -194,7 +196,7 @@ class QuotedChatProvider:
 
     def _request(self, content: str) -> dict:
         return {"model": self.model, "temperature": 0, "max_tokens": self.max_tokens,
-                "stream": False, "messages": [{"role": "system", "content": SYSTEM_PROMPT},
+                "stream": False, "messages": [{"role": "system", "content": self.system_prompt},
                                                {"role": "user", "content": content}],
                 "response_format": {"type": "json_schema", "json_schema": {
                     "name": "vacancy_extraction", "strict": True, "schema": self.schema}}}
@@ -221,16 +223,19 @@ class QuotedChatProvider:
             raise ExtractionError(f"{self.error_prefix}_incomplete_response")
         return message["content"]
 
+    def _input_data(self, vacancy: Vacancy, query: Query) -> dict:
+        # No source_id, source URL, personal profile, company, credentials or other metadata.
+        return {"query": query.model_dump(mode="json"),
+                "title": vacancy.payload.title, "region": vacancy.payload.region,
+                "description": vacancy.payload.description,
+                "vocabulary": self.taxonomy.aliases, "categories": CATEGORIES}
+
     def extract(self, vacancy: Vacancy, query: Query) -> object:
         if vacancy.source != "synthetic":
             raise ExtractionError("synthetic_only")
         if self.halted:
             raise ExtractionError(self.halted_code)
-        # No source_id, source URL, personal profile, company, credentials or other metadata.
-        data = {"query": query.model_dump(mode="json"),
-                "title": vacancy.payload.title, "region": vacancy.payload.region,
-                "description": vacancy.payload.description,
-                "vocabulary": self.taxonomy.aliases, "categories": CATEGORIES}
+        data = self._input_data(vacancy, query)
         content = json.dumps(data, ensure_ascii=False)
         if len(content.encode("utf-8")) > 24000:
             raise ExtractionError(f"{self.error_prefix}_input_too_large")
@@ -243,23 +248,7 @@ class QuotedChatProvider:
                 raise ExtractionError(f"{self.error_prefix}_response_too_large")
             self._record_usage(self._tokens(response))
             usage_observed = True
-            output = QuotedOutput.model_validate_json(self._response_content(response))
-            if output.relevance != "relevant" and output.mentions:
-                raise ExtractionError("unexpected_mentions")
-            mentions = []
-            description = vacancy.payload.description
-            for mention in output.mentions:
-                start = description.find(mention.quote)
-                if start < 0:
-                    raise ExtractionError("citation_mismatch")
-                if description.find(mention.quote, start + 1) >= 0:
-                    raise ExtractionError("ambiguous_citation")
-                skill = self.taxonomy.canonical(mention.label)
-                if CATEGORIES.get(skill) != mention.category:
-                    raise ExtractionError("category_mismatch")
-                mentions.append(Mention(**mention.model_dump(), start=start,
-                                        end=start + len(mention.quote)))
-            return ProviderOutput(relevance=output.relevance, mentions=mentions).model_dump()
+            return self._decode_output(self._response_content(response), vacancy, query)
         except (ExtractionError, ValidationError, ValueError, TypeError, KeyError, IndexError, AttributeError, OSError) as exc:
             self.halted = True
             if not usage_observed:
@@ -267,6 +256,25 @@ class QuotedChatProvider:
             if isinstance(exc, ExtractionError):
                 raise
             raise ExtractionError(f"invalid_{self.error_prefix}_response") from None
+
+    def _decode_output(self, content: str, vacancy: Vacancy, query: Query) -> dict:
+        output = QuotedOutput.model_validate_json(content)
+        if output.relevance != "relevant" and output.mentions:
+            raise ExtractionError("unexpected_mentions")
+        mentions = []
+        description = vacancy.payload.description
+        for mention in output.mentions:
+            start = description.find(mention.quote)
+            if start < 0:
+                raise ExtractionError("citation_mismatch")
+            if description.find(mention.quote, start + 1) >= 0:
+                raise ExtractionError("ambiguous_citation")
+            skill = self.taxonomy.canonical(mention.label)
+            if CATEGORIES.get(skill) != mention.category:
+                raise ExtractionError("category_mismatch")
+            mentions.append(Mention(**mention.model_dump(), start=start,
+                                    end=start + len(mention.quote)))
+        return ProviderOutput(relevance=output.relevance, mentions=mentions).model_dump()
 
 
 class LocalModelConfig(BaseModel):
@@ -403,8 +411,8 @@ class MockCloudChatProvider(QuotedChatProvider):
             return super()._request(content)
         # Not all compatible APIs implement strict JSON schema. The prompt carries
         # schema and example for JSON-object/plain-text modes; local validation stays strict.
-        prompt = SYSTEM_PROMPT + "\nJSON schema: " + json.dumps(self.schema, ensure_ascii=False)
-        prompt += '\nExample output (when evidence is insufficient): {"relevance":"unknown","mentions":[]}'
+        prompt = self.system_prompt + "\nJSON schema: " + json.dumps(self.schema, ensure_ascii=False)
+        prompt += "\nExample output (when evidence is insufficient): " + self.example_output
         request = {"model": self.model, "max_tokens": self.max_tokens, "stream": False,
                    "temperature": 0}
         if self.config.protocol == "anthropic-messages":

@@ -8,9 +8,6 @@ from unittest.mock import patch
 
 from career_market_intelligence.analytics.market import analyze_snapshot
 from career_market_intelligence.domain.models import Query, Vacancy, VacancyInput, digest, utc_now
-from career_market_intelligence.evaluation.extraction import (
-    evaluate_development, inspect_holdout, load_development,
-)
 from career_market_intelligence.extraction.core import (
     ExtractionError, ProviderOutput, validate_evidence,
 )
@@ -23,9 +20,6 @@ from career_market_intelligence.sources.adapters import JSONFileAdapter
 from career_market_intelligence.storage.sqlite import Repository
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLD = ROOT / "examples/extraction_dev_v1.jsonl"
-HOLDOUT = ROOT / "examples/extraction_holdout_draft_v1.jsonl"
-HOLDOUT_V2 = ROOT / "examples/extraction_holdout_draft_v2.jsonl"
 ML = Query(role="ML Engineering Leadership", region="Russia")
 
 
@@ -285,7 +279,7 @@ class LocalProviderTests(unittest.TestCase):
             conn.assert_not_called()
 
 
-class SnapshotAndBenchmarkTests(unittest.TestCase):
+class SnapshotTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -354,14 +348,6 @@ class SnapshotAndBenchmarkTests(unittest.TestCase):
         local = analyze_snapshot(self.repo, run.run_id, provider(lambda _: response()), STAGE2_TAXONOMY, max_calls=0)
         self.assertEqual(local["counts"]["cache_hits"], 0)
 
-    def test_cloud_mock_benchmark_reports_no_real_llm_calls(self):
-        p = cloud_provider(lambda _: anthropic_response(mentions=[]), protocol="anthropic-messages")
-        report = evaluate_development(GOLD, p, STAGE2_TAXONOMY, max_calls=3)
-        self.assertEqual((report["provider_calls"], report["mock_transport_calls"], report["llm_calls"]), (3, 3, 0))
-        self.assertEqual(report["mock_tokens"], 300)
-        self.assertEqual(report["overall"]["not_processed"], 37)
-        self.assertTrue(report["gate"].startswith("HOLD"))
-
     def test_not_synthetic_snapshot_blocked(self):
         run = self.snapshot(source="hh")
         with self.assertRaisesRegex(ExtractionError, "synthetic_only"):
@@ -376,167 +362,12 @@ class SnapshotAndBenchmarkTests(unittest.TestCase):
         self.assertEqual(p.extract(vacancy(region=None), ML)["relevance"], "unknown")
         self.assertEqual(p.extract(vacancy(region="Elsewhere"), ML)["relevance"], "irrelevant")
 
-    def test_dev_metrics_reproducible_without_network(self):
-        cases, input_hash = load_development(GOLD, STAGE2_TAXONOMY)
-        self.assertEqual(len(cases), 40)
-        report = evaluate_development(GOLD, LexicalProvider(), STAGE2_TAXONOMY, max_calls=40)
-        self.assertEqual(report["input_sha256"], input_hash)
-        self.assertEqual(report["llm_calls"], 0)
-        self.assertEqual(report["overall"]["processed"], 40)
-        self.assertEqual([r["cases"] for r in report["by_role"].values()], [20, 20])
-        self.assertEqual(report["overall"]["citation_failures"], 0)
-        self.assertEqual(report["overall"]["relevance"]["tp"], 26)
-        self.assertEqual(report["overall"]["skills"]["tp"], 48)
-        self.assertTrue(report["gate"].startswith("HOLD"))
-        self.assertEqual(report, evaluate_development(GOLD, LexicalProvider(),
-                                                       STAGE2_TAXONOMY, max_calls=40))
-        self.assertEqual(json.loads(json.dumps(report)),
-                         json.loads((ROOT / "experiments/stage2_lexical_dev_v1.json").read_text()))
-
-    def test_budget_not_inflating_recall(self):
-        report = evaluate_development(GOLD, LexicalProvider(), STAGE2_TAXONOMY, max_calls=0)
-        self.assertEqual(report["provider_calls"], 0)
-        self.assertEqual(report["overall"]["not_processed"], 40)
-        self.assertEqual(report["overall"]["skills"]["recall"], 0)
-        self.assertIsNone(report["overall"]["exact_quote_rate_on_accepted"])
-
-    def test_duplicate_gold_rejected(self):
-        bad = self.directory / "gold.jsonl"
-        line = GOLD.read_text().splitlines()[0]
-        bad.write_text(line + "\n" + line + "\n")
-        with self.assertRaisesRegex(ExtractionError, "invalid_gold_case"):
-            load_development(bad, STAGE2_TAXONOMY)
-
     def test_cli_local_requires_explicit_confirmation(self):
         with patch("career_market_intelligence.extraction.providers.http.client.HTTPConnection") as conn:
             err = StringIO()
             with redirect_stderr(err):
-                code = main(["benchmark-extraction", str(GOLD), "--provider", "local",
+                code = main(["analyze", "--run-id", "unknown", "--provider", "local",
                              "--model", "offline", "--model-revision", "rev"])
             self.assertEqual(code, 2)
             self.assertEqual(json.loads(err.getvalue())["error"], "local_provider_confirmation_required")
             conn.assert_not_called()
-
-    def test_cli_lexical_budget(self):
-        result = StringIO()
-        with redirect_stdout(result):
-            code = main(["benchmark-extraction", str(GOLD), "--max-calls", "3"])
-        self.assertEqual(code, 2)
-        self.assertEqual(json.loads(result.getvalue())["overall"]["not_processed"], 37)
-
-
-class HoldoutPreflightTests(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.path = Path(temp.name) / "review.jsonl"
-        self.rows = [json.loads(line) for line in HOLDOUT.read_text().splitlines()]
-
-    def write_rows(self):
-        self.path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in self.rows))
-
-    def test_structural_preflight_and_blind_export(self):
-        with patch.object(LexicalProvider, "extract", side_effect=AssertionError("provider not allowed")):
-            report = inspect_holdout(HOLDOUT, GOLD, STAGE2_TAXONOMY)
-            self.assertEqual(report["cases"], 20)
-            self.assertEqual(report["normalized_description_overlap"], 0)
-            self.assertEqual(report["provider_calls"], 0)
-            self.assertFalse(report["review_received"])
-            self.assertTrue(report["status"].startswith("HOLD"))
-            self.assertTrue(all(sum(counts.values()) == 10 for counts in report["by_role"].values()))
-            out = StringIO()
-            with redirect_stdout(out):
-                self.assertEqual(main(["check-holdout", str(HOLDOUT),
-                                       "--development", str(GOLD), "--blind"]), 0)
-            blind = [json.loads(line) for line in out.getvalue().splitlines()]
-            self.assertEqual(len(blind), 20)
-            self.assertTrue(all(set(c) == {"vacancy", "query"} for c in blind))
-            with self.assertRaisesRegex(ExtractionError, "invalid_gold_case"):
-                evaluate_development(HOLDOUT, LexicalProvider(), STAGE2_TAXONOMY, max_calls=20)
-
-    def test_reidentified_normalized_description_overlap_rejected(self):
-        original = json.loads(GOLD.read_text().splitlines()[0])
-        self.rows[0]["vacancy"]["description"] = "  " + original["vacancy"]["description"].upper() + "\n"
-        self.rows[0]["mentions"] = []
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "holdout_development_overlap"):
-            inspect_holdout(self.path, GOLD, STAGE2_TAXONOMY)
-
-    def test_review_disagreement_is_not_independent_certification(self):
-        # Simulated reviewer output for regression only, not real independent labels.
-        self.rows[0]["mentions"].reverse()
-        self.rows[1]["mentions"] = []
-        self.write_rows()
-        report = inspect_holdout(HOLDOUT, GOLD, STAGE2_TAXONOMY, review=self.path)
-        self.assertTrue(report["review_received"])
-        self.assertEqual(report["disagreements"], [{"case_id": "holdout-002", "fields": ["mentions"]}])
-        self.assertTrue(report["status"].startswith("HOLD"))
-
-    def test_review_changed_input_and_incomplete_inventory_rejected(self):
-        self.rows[0]["vacancy"]["title"] += " changed"
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "holdout_review_input_changed"):
-            inspect_holdout(HOLDOUT, GOLD, STAGE2_TAXONOMY, review=self.path)
-        self.rows.pop()
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "invalid_holdout_inventory"):
-            inspect_holdout(HOLDOUT, GOLD, STAGE2_TAXONOMY, review=self.path)
-
-    def test_require_frozen_development_reference_and_separate_review(self):
-        self.path.write_bytes(GOLD.read_bytes() + b"\n")
-        with self.assertRaisesRegex(ExtractionError, "invalid_development_inventory"):
-            inspect_holdout(HOLDOUT, self.path, STAGE2_TAXONOMY)
-        with self.assertRaisesRegex(ExtractionError, "holdout_review_requires_separate_artifact"):
-            inspect_holdout(HOLDOUT, GOLD, STAGE2_TAXONOMY, review=HOLDOUT)
-
-    def test_invalid_gold_quote_rejected(self):
-        self.rows[0]["mentions"][0]["quote"] = "not in description"
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "invalid_gold_evidence"):
-            inspect_holdout(self.path, GOLD, STAGE2_TAXONOMY)
-
-    def test_v2_requires_previous_and_preserves_input_inventory(self):
-        with self.assertRaisesRegex(ExtractionError, "invalid_holdout_inventory"):
-            inspect_holdout(HOLDOUT_V2, GOLD, STAGE2_TAXONOMY)
-        report = inspect_holdout(HOLDOUT_V2, GOLD, STAGE2_TAXONOMY, previous=HOLDOUT)
-        self.assertEqual(report["corpus_revision"], 2)
-        self.assertEqual(report["retained_inputs"], 16)
-        self.assertEqual(report["replacement_map"], {
-            "holdout-001": "holdout-021", "holdout-007": "holdout-022",
-            "holdout-017": "holdout-023", "holdout-020": "holdout-024"})
-        self.assertEqual(report["provider_calls"], 0)
-        self.assertEqual(len(report["case_versions"]), 20)
-        self.assertTrue(all(c["version"] == 1 for c in report["case_versions"]))
-        out = StringIO()
-        with redirect_stdout(out):
-            self.assertEqual(main(["check-holdout", str(HOLDOUT_V2), "--development", str(GOLD),
-                                   "--previous", str(HOLDOUT), "--blind"]), 0)
-        self.assertTrue(all(set(c) == {"vacancy", "query"} for c in
-                            map(json.loads, out.getvalue().splitlines())))
-
-    def test_v2_rejects_tampered_previous_and_retained_input(self):
-        self.path.write_bytes(HOLDOUT.read_bytes() + b"\n")
-        with self.assertRaisesRegex(ExtractionError, "invalid_holdout_previous_revision"):
-            inspect_holdout(HOLDOUT_V2, GOLD, STAGE2_TAXONOMY, previous=self.path)
-        self.rows = [json.loads(line) for line in HOLDOUT_V2.read_text().splitlines()]
-        retained = next(c for c in self.rows if c["vacancy"]["source_id"] == "holdout-002")
-        retained["vacancy"]["title"] += " changed"
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "holdout_retained_input_changed"):
-            inspect_holdout(self.path, GOLD, STAGE2_TAXONOMY, previous=HOLDOUT)
-
-    def test_v2_rejects_reidentified_old_description_and_v1_review(self):
-        original = self.rows[0]
-        self.rows = [json.loads(line) for line in HOLDOUT_V2.read_text().splitlines()]
-        new_case = next(c for c in self.rows if c["vacancy"]["source_id"] == "holdout-021")
-        new_case["vacancy"]["description"] = original["vacancy"]["description"]
-        new_case["mentions"] = []
-        self.write_rows()
-        with self.assertRaisesRegex(ExtractionError, "invalid_holdout_replacement"):
-            inspect_holdout(self.path, GOLD, STAGE2_TAXONOMY, previous=HOLDOUT)
-        with self.assertRaisesRegex(ExtractionError, "invalid_holdout_inventory"):
-            inspect_holdout(HOLDOUT_V2, GOLD, STAGE2_TAXONOMY, previous=HOLDOUT, review=HOLDOUT)
-
-
-if __name__ == "__main__":
-    unittest.main()

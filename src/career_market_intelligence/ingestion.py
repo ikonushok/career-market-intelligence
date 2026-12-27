@@ -6,7 +6,7 @@ from uuid import uuid4
 from pydantic import TypeAdapter, ValidationError
 
 from career_market_intelligence.domain.models import (
-    AnalysisRun, Counters, Query, SafeError, SourceName, VacancyInput, utc_now,
+    AnalysisRun, Counters, DocumentCounts, Query, SafeError, SourceName, VacancyInput, utc_now,
 )
 from career_market_intelligence.sources.adapters import SourceAdapter, SourceError
 from career_market_intelligence.storage.sqlite import Repository
@@ -22,6 +22,9 @@ def ingest(adapter: SourceAdapter, repo: Repository, query: Query | None = None,
     counts = Counters()
     errors: list[SafeError] = []
     refs = []
+    documents = []
+    byte_rows = {}
+    text_rows = {}
     seen: dict[str, str] = {}
     total = None
     pages = 0
@@ -59,6 +62,21 @@ def ingest(adapter: SourceAdapter, repo: Repository, query: Query | None = None,
                         break
                     counts.found += 1
                     processed_rows += 1
+                    # Resolve deferred local content only for actually consumed rows.
+                    if cell.load is not None:
+                        cell = cell.load()
+                    if cell.document is not None:
+                        receipt = cell.document
+                        for value, mapping, field in (
+                            (receipt.raw_sha256, byte_rows, "same_bytes_as_row"),
+                            (receipt.text_sha256, text_rows, "same_text_as_row"),
+                        ):
+                            if value is not None:
+                                if value in mapping:
+                                    setattr(receipt, field, mapping[value])
+                                else:
+                                    mapping[value] = counts.found
+                        documents.append(receipt)
                     if cell.error:
                         counts.invalid += 1
                         errors.append(SafeError(code=cell.error, row=counts.found, page=page_index))
@@ -110,7 +128,9 @@ def ingest(adapter: SourceAdapter, repo: Repository, query: Query | None = None,
                 started_at=started, finished_at=utc_now(), input_digest=adapter.input_digest,
                 reported_total=total, pages=pages, limit=limit, page_size=size, max_pages=max_pages,
                 stop_reason=stop, coverage_complete=complete, counts=counts, errors=errors,
-                snapshot_refs=refs,
+                snapshot_refs=refs, documents=documents if adapter.mode == "authorized_pdf_import" else None,
+                document_counts=(DocumentCounts.from_receipts(documents)
+                                 if adapter.mode == "authorized_pdf_import" else None),
             )
             repo.save_run(conn, run)
         return run

@@ -1,0 +1,30 @@
+{
+  "version": "role-rubric-dev-v1",
+  "roles": [
+    {
+      "role": "ML Engineering Leadership",
+      "description": "Accountable for delivery of machine learning systems or leadership of an ML engineering team.",
+      "responsibility_phrases": [
+        "own the delivery of ML systems", "lead the ML engineering team",
+        "manage the ML platform", "отвечать за выпуск ML-моделей",
+        "руководить командой ML-инженеров"
+      ]
+    },
+    {
+      "role": "AI Engineering Leadership",
+      "description": "Accountable for delivery or architecture of AI/LLM systems or leadership of AI engineers.",
+      "responsibility_phrases": [
+        "own the delivery of AI systems", "lead the AI engineering team",
+        "design and deliver AI architectures", "отвечать за внедрение ИИ-систем",
+        "руководить командой AI-инженеров"
+      ]
+    },
+    {
+      "role": "Business Coordination",
+      "description": "Coordination of business activities without technical system delivery responsibility.",
+      "responsibility_phrases": [
+        "coordinate sales projects", "manage commercial partnerships", "координировать продажи"
+      ]
+    }
+  ]
+}

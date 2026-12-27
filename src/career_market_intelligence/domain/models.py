@@ -26,6 +26,71 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class PageSpan(Contract):
+    page: int = Field(ge=1)
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+
+
+class DocumentProvenance(Contract):
+    raw_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    parser: NonBlank
+    config_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    normalization_version: NonBlank
+    page_spans: list[PageSpan] = Field(min_length=1, max_length=100)
+    repeated_boundaries: list[PageSpan] = Field(default_factory=list)
+
+    def locate(self, start: int, end: int) -> list[PageSpan]:
+        """Map description offsets to page-relative normalized offsets."""
+        if start < 0 or end <= start or end > self.page_spans[-1].end:
+            raise ValueError("invalid_document_locator")
+        return [PageSpan(page=p.page, start=max(start, p.start) - p.start,
+                         end=min(end, p.end) - p.start)
+                for p in self.page_spans if max(start, p.start) < min(end, p.end)]
+
+
+class DocumentReceipt(Contract):
+    """Payload-free audit of a selected document, including rejected inputs."""
+    raw_sha256: str | None = None
+    text_sha256: str | None = None
+    parser: str | None = None
+    config_fingerprint: str | None = None
+    pages_total: int | None = None
+    pages_read: int = 0
+    pages_text: int = 0
+    status: Literal["complete", "partial", "error", "unknown"]
+    code: str | None = None
+    same_bytes_as_row: int | None = None
+    same_text_as_row: int | None = None
+
+
+class DocumentCounts(Contract):
+    considered: int = 0
+    complete: int = 0
+    partial: int = 0
+    unknown: int = 0
+    error: int = 0
+    pages_known_total: int = 0
+    documents_page_count_unknown: int = 0
+    pages_read: int = 0
+    pages_text: int = 0
+    repeated_bytes: int = 0
+    repeated_text: int = 0
+
+    @classmethod
+    def from_receipts(cls, receipts: list[DocumentReceipt]) -> DocumentCounts:
+        counts = cls(considered=len(receipts))
+        for receipt in receipts:
+            setattr(counts, receipt.status, getattr(counts, receipt.status) + 1)
+            counts.pages_known_total += receipt.pages_total or 0
+            counts.documents_page_count_unknown += int(receipt.pages_total is None)
+            counts.pages_read += receipt.pages_read
+            counts.pages_text += receipt.pages_text
+            counts.repeated_bytes += int(receipt.same_bytes_as_row is not None)
+            counts.repeated_text += int(receipt.same_text_as_row is not None)
+        return counts
+
+
 class VacancyInput(Contract):
     source_id: NonBlank
     title: NonBlank
@@ -45,6 +110,7 @@ class VacancyInput(Contract):
     industry: str | None = None
     published_at: datetime | None = None
     status: Literal["open", "closed", "unknown"] = "unknown"
+    document: DocumentProvenance | None = None
 
     @field_validator("source_id", "title", "company", "role", "grade", "region",
                      "work_format", "employment_type", "experience", "industry", mode="before")
@@ -81,10 +147,31 @@ class VacancyInput(Contract):
         if self.salary_min is not None and self.salary_max is not None:
             if self.salary_min > self.salary_max:
                 raise ValueError("salary_range")
+        if self.document:
+            previous = 0
+            for number, span in enumerate(self.document.page_spans, 1):
+                expected = previous + (2 if number > 1 else 0)
+                if (span.page != number or span.start != expected or span.end <= span.start
+                        or span.end > len(self.description)
+                        or (number > 1 and self.description[previous:span.start] != "\n\n")):
+                    raise ValueError("invalid_document_span")
+                previous = span.end
+            if previous != len(self.description):
+                raise ValueError("incomplete_document_spans")
+            for boundary in self.document.repeated_boundaries:
+                if boundary.page > len(self.document.page_spans):
+                    raise ValueError("invalid_boundary")
+                page = self.document.page_spans[boundary.page - 1]
+                if not page.start <= boundary.start < boundary.end <= page.end:
+                    raise ValueError("invalid_boundary")
         return self
 
     def content_hash(self) -> str:
-        return digest(self.model_dump(mode="json"))
+        data = self.model_dump(mode="json")
+        # Preserve frozen JSON/replay/cache identities from before PDF-1.
+        if self.document is None:
+            data.pop("document")
+        return digest(data)
 
 
 class SnapshotRef(Contract):
@@ -197,8 +284,131 @@ class AnalysisRun(Contract):
     counts: Counters
     errors: list[SafeError]
     snapshot_refs: list[SnapshotRef]
+    documents: list[DocumentReceipt] | None = None
+    document_counts: DocumentCounts | None = None
     relevance: Literal["unknown"] = "unknown"
     extraction: Literal["not_processed"] = "not_processed"
+
+
+class TextEvidence(Contract):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False, strict=True)
+    quote: str = Field(min_length=1, max_length=500)
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def span_length(self):
+        if self.end - self.start != len(self.quote):
+            raise ValueError("invalid_span")
+        return self
+
+    def matches(self, text: str) -> bool:
+        return self.end <= len(text) and text[self.start:self.end] == self.quote
+
+
+class RequirementAtom(Contract):
+    """A canonical skill occurrence with individually cited optional attributes."""
+    skill_id: NonBlank
+    skill_span: TextEvidence
+    action: Literal["experience", "knowledge", "ability", "familiarity"] | None = None
+    action_span: TextEvidence | None = None
+    proficiency: Literal["basic", "intermediate", "advanced", "expert", "strong"] | None = None
+    proficiency_span: TextEvidence | None = None
+    minimum_months: int | None = Field(default=None, gt=0, le=1200)
+    duration_span: TextEvidence | None = None
+
+    @model_validator(mode="after")
+    def cited_attributes(self):
+        for value, citation in ((self.action,self.action_span),
+                                (self.proficiency,self.proficiency_span),
+                                (self.minimum_months,self.duration_span)):
+            if (value is None) != (citation is None):
+                raise ValueError("uncited_requirement_attribute")
+        return self
+
+
+class RequirementLogicNode(Contract):
+    kind: Literal["skill", "unknown", "and", "or"]
+    span: TextEvidence | None = None
+    skill_id: NonBlank | None = None
+    children: list[int] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode="after")
+    def node_shape(self):
+        if self.kind in ("and","or"):
+            if len(self.children)<2 or self.span is not None or self.skill_id is not None:
+                raise ValueError("invalid_logic_operator")
+        elif self.children or self.span is None or (self.kind=="skill")!=(self.skill_id is not None):
+            raise ValueError("invalid_logic_leaf")
+        return self
+
+
+class RequirementLogic(Contract):
+    """Bounded post-order tree; the last node is the root, never a DAG."""
+    span: TextEvidence
+    modality: Literal["required","preferred","unknown"]
+    nodes: list[RequirementLogicNode] = Field(min_length=1,max_length=31)
+
+    @model_validator(mode="after")
+    def tree_shape(self):
+        parents=[0]*len(self.nodes); depths=[]; leaves=[]
+        for i,node in enumerate(self.nodes):
+            if node.children:
+                if any(c<0 or c>=i for c in node.children):
+                    raise ValueError("invalid_logic_edge")
+                for c in node.children:parents[c]+=1
+                depths.append(1+max(depths[c] for c in node.children))
+            else:
+                depths.append(1)
+                if not self.span.start<=node.span.start<node.span.end<=self.span.end:
+                    raise ValueError("logic_leaf_outside_expression")
+                leaves.append((node.span.start,node.span.end))
+        if parents!=[1]*(len(self.nodes)-1)+[0] or max(depths)>8:
+            raise ValueError("invalid_logic_tree")
+        ordered=sorted(leaves)
+        if any(a[1]>b[0] for a,b in zip(ordered,ordered[1:])):
+            raise ValueError("overlapping_logic_leaves")
+        if self.nodes[-1].kind in ("skill","unknown") and self.modality!="unknown":
+            raise ValueError("unresolved_logic_modality")
+        return self
+
+    @property
+    def fingerprint(self):
+        return digest(self.model_dump(mode="json",exclude_none=True))
+
+
+class RequirementContext(Contract):
+    kind: Literal["candidate_requirement", "responsibility", "employer_context", "unknown"]
+    section: TextEvidence | None = None
+    alternative_group: NonBlank | None = None
+    unresolved_alternative: TextEvidence | None = None
+    condition: TextEvidence | None = None
+    qualifier: TextEvidence | None = None
+    atom: RequirementAtom | None = None
+    expression: RequirementLogic | None = None
+
+
+class RoleEvidence(Contract):
+    role: NonBlank
+    span: TextEvidence
+
+
+class RoleAssessment(Contract):
+    rubric_fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
+    primary_role: NonBlank | None = None
+    secondary_roles: list[NonBlank] = Field(default_factory=list, max_length=20)
+    evidence: list[RoleEvidence] = Field(default_factory=list, max_length=100)
+    reason: Literal["responsibility_match", "mixed_responsibilities", "other_role",
+                    "no_evidence", "unsupported_target", "region_unknown", "region_mismatch"]
+
+    @model_validator(mode="after")
+    def unique_supported_roles(self):
+        assigned = ([self.primary_role] if self.primary_role else []) + self.secondary_roles
+        if len(assigned) != len(set(assigned)):
+            raise ValueError("duplicate_role")
+        if not set(assigned) <= {e.role for e in self.evidence}:
+            raise ValueError("unsupported_role")
+        return self
 
 
 class SkillEvidence(Contract):
@@ -215,6 +425,8 @@ class SkillEvidence(Contract):
     requirement_level: Literal["required", "preferred", "unknown"]
     polarity: Literal["positive", "negative", "unknown"]
     taxonomy_version: NonBlank
+    context: RequirementContext | None = None
+    page_locations: list[PageSpan] | None = None
 
     @model_validator(mode="after")
     def validate_span_length(self):

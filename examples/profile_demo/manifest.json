@@ -1,0 +1,82 @@
+{
+  "taxonomy_version": "leadership-taxonomy-dev-v1",
+  "taxonomy_fingerprint": "cd87a6286b8a0f642d6d14b1b18bfd132175b5d1707ddf89513def174ea50846",
+  "documents": [
+    {
+      "document_id": "resume",
+      "path": "resume.txt",
+      "asset_type": "resume",
+      "source_ref": "synthetic-resume",
+      "captured_at": "2026-12-01T00:00:00Z"
+    },
+    {
+      "document_id": "portfolio",
+      "path": "portfolio.txt",
+      "asset_type": "portfolio",
+      "source_ref": "synthetic-portfolio",
+      "captured_at": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "evidence": [
+    {
+      "document_id": "resume",
+      "skill_id": "python",
+      "excerpt": "Python 5 years production.",
+      "verification_status": "user-confirmed",
+      "verification_attested": true,
+      "experience_years": 5,
+      "scope": "production"
+    },
+    {
+      "document_id": "resume",
+      "skill_id": "sql",
+      "excerpt": "SQL self-assessed.",
+      "verification_status": "claim",
+      "verification_attested": false
+    },
+    {
+      "document_id": "resume",
+      "skill_id": "kubernetes",
+      "excerpt": "No Kubernetes experience.",
+      "verification_status": "user-confirmed",
+      "verification_attested": true,
+      "assertion": "negative"
+    },
+    {
+      "document_id": "resume",
+      "skill_id": "rag",
+      "excerpt": "Goal: learn RAG.",
+      "verification_status": "claim",
+      "verification_attested": false,
+      "assertion": "goal"
+    },
+    {
+      "document_id": "portfolio",
+      "skill_id": "pytorch",
+      "excerpt": "Advanced PyTorch research.",
+      "verification_status": "user-confirmed",
+      "verification_attested": true,
+      "level": "Advanced",
+      "scope": "research"
+    }
+  ],
+  "preferences": {
+    "hard_constraints": [
+      {
+        "field": "work_format",
+        "allowed": [
+          "remote"
+        ]
+      }
+    ],
+    "soft_preferences": [
+      {
+        "field": "region",
+        "allowed": [
+          "Russia"
+        ]
+      }
+    ],
+    "unknown_policy": "review"
+  }
+}

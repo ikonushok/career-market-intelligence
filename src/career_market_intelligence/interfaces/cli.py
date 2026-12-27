@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sqlite3
 import sys
+from datetime import date
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -13,13 +13,20 @@ from pydantic import ValidationError
 from career_market_intelligence.domain.models import Query
 from career_market_intelligence.analytics.market import analyze_replay, analyze_snapshot
 from career_market_intelligence.extraction.core import DEMO_TAXONOMY, ExtractionError, ReplayProvider
+from career_market_intelligence.extraction.context import ContextRuleProvider, ContextVocabulary, RoleRubric
 from career_market_intelligence.extraction.providers import (
     STAGE2_TAXONOMY, CloudModelConfig, LexicalProvider, LocalChatProvider, wire_capabilities,
 )
-from career_market_intelligence.evaluation.extraction import evaluate_development, inspect_holdout
 from career_market_intelligence.ingestion import ingest
-from career_market_intelligence.sources.adapters import JSONFileAdapter, SourceError, probe_hh
+from career_market_intelligence.sources.adapters import JSONFileAdapter, SourceError
+from career_market_intelligence.sources.pdf import PDFFileAdapter
+from career_market_intelligence.sources.pdf_corpus import historical_ids, scan_hh_pdfs, write_private_registry
 from career_market_intelligence.storage.sqlite import Repository
+from career_market_intelligence.profile.store import ProfileRepository
+from career_market_intelligence.profile.matching import (gap_analysis, learning_plan, load_market_report,
+    match_vacancies, profile_report)
+from career_market_intelligence.analytics.query import search_vacancies, get_top_skills, compare_roles
+from career_market_intelligence.interfaces.report import render_profile
 
 
 def positive(value: str) -> int:
@@ -36,9 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cmi")
     commands = parser.add_subparsers(dest="command", required=True)
     imp = commands.add_parser("import", help="explicit local import of authorized JSON or JSONL")
+    imp.add_argument("--pdf-manifest", action="store_true",
+                     help="input is a JSON manifest of explicitly selected single-vacancy PDFs")
     imp.add_argument("input", type=Path)
     imp.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
-    imp.add_argument("--source", default="synthetic", help="stable source namespace (lowercase slug)")
+    imp.add_argument("--source", help="stable source namespace; required for a PDF manifest (JSON default: synthetic)")
     imp.add_argument("--confirm-authorized", required=True, action="store_true",
                      help="confirm right to import and store these records locally")
     imp.add_argument("--limit", type=positive, default=3)
@@ -48,12 +57,13 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument("--region")
     imp.add_argument("--published-from", help="ISO 8601 with timezone, inclusive")
     imp.add_argument("--published-to", help="ISO 8601 with timezone, inclusive")
-    hh = commands.add_parser("check-hh", help="one explicit official HH search, only counts, no storage")
-    hh.add_argument("--confirm-access", required=True, action="store_true",
-                    help="confirm HH application access and personal job-search scope are approved")
-    hh.add_argument("--text", required=True, help="HH search expression (no personal data)")
-    hh.add_argument("--area", type=positive, default=113, help="HH area ID (Russia=113)")
-    hh.add_argument("--limit", type=positive, choices=(1, 2, 3), default=3)
+    pc = commands.add_parser("prepare-pdf-corpus", help="bounded local preflight of a staged HH PDF corpus (no browser or import)")
+    pc.add_argument("directory", type=Path, help="explicit cumulative flat directory of selected PDFs")
+    pc.add_argument("--confirm-authorized", required=True, action="store_true", help="confirm local inspection and private processing are authorized")
+    pc.add_argument("--exclude-registry", type=Path, action="append", default=[], help="finalized historical CSV with hh_id; repeatable")
+    pc.add_argument("--limit", type=positive, default=3, help="maximum PDFs inspected in this scan")
+    pc.add_argument("--target", type=positive, default=500, help="new unique candidate target")
+    pc.add_argument("--registry-out", type=Path, help="explicit new private CSV path; existing file is never overwritten")
     exp = commands.add_parser("export", help="read-only JSONL safe metadata (no source content)")
     exp.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
     exp.add_argument("--all-versions", action="store_true")
@@ -73,20 +83,23 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--max-tokens", type=positive, default=1024)
         command.add_argument("--timeout", type=positive, default=90)
 
-    stage2 = commands.add_parser("analyze", help="synthetic snapshot: lexical or explicitly opted-in local LLM")
-    stage2.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
-    stage2.add_argument("--run-id", required=True)
-    provider_options(stage2)
-    benchmark = commands.add_parser("benchmark-extraction", help="uncached synthetic development evaluation")
-    benchmark.add_argument("fixture", type=Path)
-    provider_options(benchmark)
-    holdout = commands.add_parser("check-holdout", help="structural holdout preflight; never run a provider")
-    holdout.add_argument("draft", type=Path)
-    holdout.add_argument("--development", required=True, type=Path)
-    holdout.add_argument("--previous", type=Path, help="frozen draft v1 reference required for revised v2 inventory")
-    holdout_mode = holdout.add_mutually_exclusive_group()
-    holdout_mode.add_argument("--blind", action="store_true", help="emit input-only JSONL for blind annotation")
-    holdout_mode.add_argument("--review", type=Path, help="compare separately authored labels, not certify them")
+    analysis = commands.add_parser("analyze", help="synthetic snapshot: lexical or explicitly opted-in local LLM")
+    analysis.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
+    analysis.add_argument("--run-id", required=True)
+    provider_options(analysis)
+    analysis.add_argument("--context-rubric", type=Path,
+                        help="versioned responsibility rubric: use offline context rules, not a semantic LLM")
+    analysis.add_argument("--context-taxonomy",type=Path,help="optional versioned aliases/categories JSON for custom domains")
+    analysis.add_argument("--target-role", help="evaluate an unfiltered snapshot for this rubric role")
+    analysis.add_argument("--confirm-authorized-offline", action="store_true",
+                        help="confirm local processing rights for non-synthetic imported data (context rules only)")
+    local = commands.add_parser("extract-local", help="offline role and requirement extraction to private JSONL")
+    local.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
+    local.add_argument("--run-id", required=True)
+    local.add_argument("--bundle", type=Path, required=True, help="trusted local model directory")
+    local.add_argument("--output", type=Path, required=True)
+    local.add_argument("--limit", type=positive, default=3)
+    local.add_argument("--confirm-authorized-offline", action="store_true", required=True)
     check = commands.add_parser("check-provider", help="validate non-secret cloud config offline; no API access")
     check.add_argument("--service", required=True, help="user-chosen stable service ID")
     check.add_argument("--protocol", required=True,
@@ -94,23 +107,114 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--model", required=True)
     check.add_argument("--model-revision", required=True)
     check.add_argument("--max-tokens", type=positive, default=1024)
+    def profile_options(command):
+        command.add_argument("--profile-id", required=True, help="opaque private ID, not a name or email")
+        command.add_argument("--profile-store", type=Path, default=Path("private/profiles"))
+    profile_import = commands.add_parser("profile-import", help="explicit local private profile import")
+    profile_options(profile_import)
+    profile_import.add_argument("manifest", type=Path)
+    profile_import.add_argument("--confirm-authorized", required=True, action="store_true")
+    profile_import.add_argument("--context-taxonomy", type=Path)
+    profile_show = commands.add_parser("profile-show", help="read private evidence (explicit confirmation)")
+    profile_options(profile_show)
+    profile_show.add_argument("--version", type=positive)
+    profile_show.add_argument("--confirm-private-output", required=True, action="store_true")
+    profile_delete = commands.add_parser("profile-delete", help="delete all local stored profile versions")
+    profile_options(profile_delete)
+    profile_delete.add_argument("--confirm-delete", required=True, action="store_true")
+    for name in ("profile-gap","profile-match","profile-plan","profile-report"):
+        command=commands.add_parser(name,help="read-only private comparison with a contextual market report")
+        profile_options(command)
+        command.add_argument("--version",type=positive)
+        command.add_argument("--db",type=Path,default=Path("data/market.sqlite3"))
+        command.add_argument("--extraction-run-id",required=True)
+        command.add_argument("--as-of",type=date.fromisoformat,required=True)
+        command.add_argument("--target-asset",choices=("resume","linkedin","github","user-confirmed","portfolio","practice"),default="resume")
+        command.add_argument("--confirm-private-output",required=True,action="store_true")
+        if name in ("profile-gap","profile-plan"):
+            command.add_argument("--scope",help="explicit target applicability scope")
+        if name=="profile-report":
+            command.add_argument("--format",choices=("json","markdown","html"),default="json")
+    for name in ("market-search", "market-skills", "compare-roles"):
+        command=commands.add_parser(name,help="read-only query on processed contextual snapshot")
+        command.add_argument("--db",type=Path,required=True)
+        command.add_argument("--extraction-run-id",required=True)
+        command.add_argument("--limit",type=positive,default=3)
+        command.add_argument("--offset",type=int,default=0)
+        command.add_argument("--confirm-authorized-offline",required=True,action="store_true")
+        if name=="market-search":
+            command.add_argument("--query",default="")
+        if name=="compare-roles":
+            command.add_argument("--second-extraction-run-id",required=True)
+    mcp = commands.add_parser("mcp", help="optional local read-only MCP stdio server on explicitly synthetic snapshots")
+    mcp.add_argument("--db",type=Path,required=True)
+    mcp.add_argument("--extraction-run-id",required=True)
+    mcp.add_argument("--second-extraction-run-id")
+    mcp.add_argument("--confirm-synthetic-output",required=True,action="store_true")
+    mcp.add_argument("--profile-id")
+    mcp.add_argument("--profile-store",type=Path)
+    mcp.add_argument("--version",type=positive)
+    mcp.add_argument("--as-of",type=date.fromisoformat)
+    mcp.add_argument("--confirm-synthetic-profile-output",action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "check-hh":
-            result = probe_hh(token=os.environ.get("CMI_HH_ACCESS_TOKEN", ""),
-                              user_agent=os.environ.get("CMI_HH_USER_AGENT", ""),
-                              text=args.text, area=args.area, limit=args.limit,
-                              confirmed=args.confirm_access)
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.command=="mcp":
+            from career_market_intelligence.interfaces.mcp_server import run_server
+            run_server(args)
             return 0
-        if args.command == "check-holdout":
-            report = inspect_holdout(args.draft, args.development, STAGE2_TAXONOMY,
-                                     review=args.review, blind=args.blind, previous=args.previous)
-            if args.blind:
-                for case in report:
-                    print(json.dumps(case, ensure_ascii=False))
+        if args.command in ("market-search","market-skills","compare-roles"):
+            market,vacancies,_=load_market_report(args.db,args.extraction_run_id)
+            if args.command=="market-search":
+                report=search_vacancies(market,vacancies,args.query,args.limit,args.offset)
+            elif args.command=="market-skills":
+                report=get_top_skills(market,args.limit,args.offset)
             else:
-                print(json.dumps(report, ensure_ascii=False, indent=2))
+                second,second_vacancies,_=load_market_report(args.db,args.second_extraction_run_id)
+                report=compare_roles(market,second,vacancies,second_vacancies,args.limit,args.offset)
+            print(json.dumps(report,ensure_ascii=False,indent=2))
+            return 0
+        if args.command.startswith("profile-"):
+            profiles=ProfileRepository(args.profile_store,args.profile_id)
+            if args.command=="profile-import":
+                taxonomy=(ContextVocabulary.load(args.context_taxonomy).taxonomy()
+                          if args.context_taxonomy else STAGE2_TAXONOMY)
+                snap,changed=profiles.import_profile(args.manifest,confirmed=args.confirm_authorized,taxonomy=taxonomy)
+                print(json.dumps({"profile_version":snap.version,"changed":changed,
+                                  "document_count":len(snap.documents),"evidence_count":len(snap.evidence),
+                                  "content_hash":snap.content_hash,"scope":"private"},indent=2))
+                return 0
+            if args.command=="profile-delete":
+                profiles.delete(confirmed=args.confirm_delete)
+                print(json.dumps({"status":"deleted","scope":"local_profile_store_only"}))
+                return 0
+            snap=profiles.load(args.version)
+            if args.command=="profile-show":
+                report=snap.model_dump(mode="json",exclude={"documents":{"__all__":{"text"}}})
+            else:
+                market,vacancies,evidence=load_market_report(args.db,args.extraction_run_id)
+                if args.command=="profile-gap":
+                    report=gap_analysis(snap,market,target_asset=args.target_asset,as_of=args.as_of,scope=args.scope)
+                elif args.command=="profile-plan":
+                    report=learning_plan(snap,market,target_asset=args.target_asset,as_of=args.as_of,scope=args.scope)
+                elif args.command=="profile-report":
+                    report=profile_report(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of)
+                    print(render_profile(report,args.format))
+                    return 0
+                else:
+                    report=match_vacancies(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of)
+            print(json.dumps(report,ensure_ascii=False,indent=2))
+            return 0
+        if args.command == "prepare-pdf-corpus":
+            summary, rows = scan_hh_pdfs(args.directory, limit=args.limit, target=args.target,
+                                         exclude=historical_ids(args.exclude_registry))
+            if args.registry_out is not None:
+                write_private_registry(args.registry_out, rows)
+            summary["private_registry_written"] = args.registry_out is not None
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == "extract-local":
+            from .local import extract
+            print(json.dumps(extract(args), ensure_ascii=False, indent=2))
             return 0
         if args.command == "check-provider":
             config = CloudModelConfig(service=args.service, protocol=args.protocol, model=args.model,
@@ -120,30 +224,41 @@ def main(argv: list[str] | None = None) -> int:
                               "connection": "HOLD_live_not_implemented_or_authorized", "network_calls": 0},
                              ensure_ascii=False, indent=2))
             return 0
-        if args.command in ("analyze", "benchmark-extraction"):
+        if args.command == "analyze":
             if not 0 <= args.max_calls <= 60:
                 raise ExtractionError("unsupported_provider_or_budget")
-            if args.provider == "local":
+            taxonomy=STAGE2_TAXONOMY
+            if args.context_rubric:
+                if args.provider != "lexical":
+                    raise ExtractionError("conflicting_provider_selection")
+                vocabulary=ContextVocabulary.load(args.context_taxonomy) if args.context_taxonomy else None
+                if vocabulary:
+                    taxonomy=vocabulary.taxonomy()
+                provider = ContextRuleProvider(RoleRubric.load(args.context_rubric),taxonomy,
+                                               vocabulary.categories if vocabulary else None)
+            elif (args.target_role or args.confirm_authorized_offline or args.context_taxonomy):
+                raise ExtractionError("context_rubric_required")
+            elif args.provider == "local":
                 if not args.confirm_synthetic_local or not args.model or not args.model_revision:
                     raise ExtractionError("local_provider_confirmation_required")
                 provider = LocalChatProvider(model=args.model, model_revision=args.model_revision,
                                              port=args.port, max_tokens=args.max_tokens, timeout=args.timeout)
             else:
                 provider = LexicalProvider()
-            if args.command == "analyze":
-                report = analyze_snapshot(Repository(args.db), args.run_id, provider,
-                                          STAGE2_TAXONOMY, max_calls=args.max_calls)
-                counts = report["counts"]
-            else:
-                report = evaluate_development(args.fixture, provider, STAGE2_TAXONOMY,
-                                              max_calls=args.max_calls)
-                counts = report["overall"]
+            report = analyze_snapshot(Repository(args.db), args.run_id, provider, taxonomy,
+                                      max_calls=args.max_calls, target_role=args.target_role,
+                                      confirm_authorized_offline=args.confirm_authorized_offline)
+            counts = report["counts"]
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 2 if counts["errors"] or counts["not_processed"] else 0
         if args.command == "import":
             query = Query(role=args.role, region=args.region, published_from=args.published_from,
                           published_to=args.published_to)
-            run = ingest(JSONFileAdapter(args.input, args.source), Repository(args.db),
+            if args.pdf_manifest and not args.source:
+                raise SourceError("pdf_source_required")
+            adapter = (PDFFileAdapter(args.input, args.source) if args.pdf_manifest
+                       else JSONFileAdapter(args.input, args.source or "synthetic"))
+            run = ingest(adapter, Repository(args.db),
                          query, limit=args.limit, page_size=args.page_size, max_pages=args.max_pages)
             print(run.model_dump_json(indent=2))
             return 2 if run.counts.error else 0

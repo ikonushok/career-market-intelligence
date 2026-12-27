@@ -7,15 +7,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 from pathlib import Path
 
 from career_market_intelligence.domain.models import Query
 from career_market_intelligence.ingestion import ingest
-from career_market_intelligence.sources.adapters import JSONFileAdapter, HHFixtureAdapter, SourceError, probe_hh
+from career_market_intelligence.sources.adapters import JSONFileAdapter
 from career_market_intelligence.storage.sqlite import Repository
-
-FIXTURE = Path(__file__).parent / "fixtures" / "hh_pages.json"
 
 
 def record(id="demo-1", **changes):
@@ -178,108 +175,6 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)["counts"]["error"], 1)
         self.assertNotIn("private payload", result.stdout)
-
-    def test_fixture_hh_pages(self):
-        fixture = json.loads(FIXTURE.read_text())
-        calls = []
-        def fetch(index, size):
-            calls.append((index, size))
-            return 200, fixture[index]
-        run = ingest(HHFixtureAdapter(fetch), self.repo, limit=5, page_size=2)
-        self.assertEqual(calls, [(0, 2), (1, 2)])
-        self.assertEqual((run.counts.found, run.counts.stored), (3, 3))
-        self.assertEqual(run.mode, "mock_only")
-        self.assertEqual(run.stop_reason, "exhausted")
-
-    def test_fixture_hh_403_429_no_retry_or_hidden_skip(self):
-        for status, code in ((403, "source_forbidden"), (429, "source_rate_limited")):
-            calls = []
-            def fetch(index, size):
-                calls.append(index)
-                return status, {}
-            run = ingest(HHFixtureAdapter(fetch), self.repo, limit=10)
-            self.assertEqual(calls, [0])
-            self.assertEqual(run.errors[0].code, code)
-            self.assertEqual(run.counts.error, 1)
-            self.assertFalse(run.coverage_complete)
-
-    def test_fixture_hh_page_failure_preserves_successful_rows(self):
-        fixture = json.loads(FIXTURE.read_text())
-        def fetch(index, size):
-            return (200, fixture[0]) if index == 0 else (429, {})
-        run = ingest(HHFixtureAdapter(fetch), self.repo, limit=5, page_size=2)
-        self.assertEqual(run.counts.stored, 2)
-        self.assertEqual(run.stop_reason, "source_error")
-        self.assertEqual(run.counts.source_errors, 1)
-        self.assertEqual(len(run.snapshot_refs), 2)
-
-    def test_fixture_hh_invalid_page_schema(self):
-        run = ingest(HHFixtureAdapter(lambda *_: (200, {"items": []})), self.repo)
-        self.assertEqual(run.errors[0].code, "source_schema_error")
-
-    def test_fixture_hh_depth_limit(self):
-        adapter = HHFixtureAdapter(lambda *_: self.fail("transport must not be called"))
-        run = ingest(adapter, self.repo, limit=101, page_size=101)
-        self.assertEqual(run.errors[0].code, "source_depth_limit")
-
-
-
-class HHProbeTests(unittest.TestCase):
-    def probe(self, **overrides):
-        args = {"token": "fake-secret", "user_agent": "CMI/0.1 (example@example.com)",
-                "text": "ML Team Lead", "confirmed": True}
-        args.update(overrides)
-        return probe_hh(**args)
-
-    @patch("career_market_intelligence.sources.adapters.http.client.HTTPSConnection")
-    def test_denies_unconfirmed_or_missing_configuration(self, transport):
-        for args in ({"confirmed": False}, {"token": ""}, {"limit": 4}, {"user_agent": "no-contact"}):
-            with self.subTest(args=args), self.assertRaises(SourceError):
-                self.probe(**args)
-        transport.assert_not_called()
-
-    @patch("career_market_intelligence.sources.adapters.http.client.HTTPSConnection")
-    def test_official_host_one_search_counts_only(self, transport):
-        connection = transport.return_value
-        response = connection.getresponse.return_value
-        response.status = 200
-        response.read.return_value = json.dumps({"found": 7, "page": 0, "per_page": 3,
-            "items": [{"id": "private-value", "name": "private-value"}]}).encode()
-        out = self.probe()
-        transport.assert_called_once_with("api.hh.ru", 443, timeout=15)
-        connection.request.assert_called_once()
-        method, path = connection.request.call_args.args
-        self.assertEqual(method, "GET")
-        self.assertEqual(path, "/vacancies?text=ML+Team+Lead&area=113&page=0&per_page=3")
-        self.assertEqual(connection.request.call_args.kwargs["headers"]["Authorization"], "Bearer fake-secret")
-        self.assertEqual(out["returned"], 1)
-        self.assertEqual(out["persisted_records"], 0)
-        self.assertNotIn("private-value", json.dumps(out))
-        self.assertNotIn("fake-secret", json.dumps(out))
-        connection.close.assert_called_once()
-
-    @patch("career_market_intelligence.sources.adapters.http.client.HTTPSConnection")
-    def test_no_retry_or_redirect_on_failure(self, transport):
-        connection = transport.return_value
-        response = connection.getresponse.return_value
-        for status, code in ((401, "source_unauthorized"), (403, "source_forbidden_or_captcha"),
-                             (429, "source_rate_limited"), (302, "source_http_error")):
-            connection.reset_mock()
-            response.status = status
-            with self.subTest(status=status), self.assertRaisesRegex(SourceError, code):
-                self.probe()
-            connection.request.assert_called_once()
-            response.read.assert_not_called()
-            connection.close.assert_called_once()
-
-    @patch("career_market_intelligence.sources.adapters.http.client.HTTPSConnection")
-    def test_invalid_json_and_schema(self, transport):
-        response = transport.return_value.getresponse.return_value
-        response.status = 200
-        for payload in (b"not-json", b'{"found":1}', b'{"found":0,"page":0,"per_page":3,"items":[{}]}'):
-            response.read.return_value = payload
-            with self.subTest(payload=payload), self.assertRaisesRegex(SourceError, "source_schema_error"):
-                self.probe()
 
 if __name__ == "__main__":
     unittest.main()

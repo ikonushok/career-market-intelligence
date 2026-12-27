@@ -1,0 +1,4 @@
+Synthetic candidate: Python 5 years production.
+SQL self-assessed.
+No Kubernetes experience.
+Goal: learn RAG.

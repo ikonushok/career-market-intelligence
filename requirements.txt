@@ -4,3 +4,8 @@ pydantic-core==2.50.5
 annotated-types==0.8.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
+# Local PDF document extraction.
+pypdf==6.21.4
+# Local MCP stdio transport.
+mcp==1.30.0
+# Optional local-inference extra is declared in pyproject.toml.
