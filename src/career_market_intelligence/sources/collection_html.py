@@ -97,8 +97,9 @@ def render_queue(policy: CardPolicy, scope: str, summary: dict, proposal: dict, 
             "Предпросмотр не активирует записи. Перед открытием проверьте актуальную партию через CLI.")
     timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     indexes = ", ".join(map(str, summary["pagination_page_indexes"])) or "нет"
+    duplicates = summary["duplicate_card_links"]
     diagnostics = (f"PDF выдачи: {summary['search_pdfs']} · Ошибок выдачи: {summary['failed_search_pdfs']} · "
-                   f"Повторов ссылок: {summary['duplicate_card_links']} · Обнаруженные индексы страниц: {escape(indexes)}. "
+                   f"Повторов ссылок: {duplicates if duplicates is not None else 'нет данных'} · Обнаруженные индексы страниц: {escape(indexes)}. "
                    "Это не доказательство полного обхода выдачи.")
     if compact:
         def link_list(group: str) -> str:

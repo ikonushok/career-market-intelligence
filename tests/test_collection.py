@@ -109,8 +109,56 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(result["search_files_unscanned"], 1)
         self.assertEqual(len(result["search_errors"]), 1)
         self.assertEqual(result["failed_search_pdfs"], 1)
+        self.assertEqual((result["unique_search_ids"], result["duplicate_card_links"]), (1, 0))
         self.add(["100002"], root / "a.pdf")
         self.assertEqual(collection.status(self.run_path)["unique_vacancies"], 2)
+
+    def test_legacy_search_status_read_only_and_overlap(self):
+        search = self.run_path / "search" / "search.pdf"
+        self.add(["100001", "100001", "100002"])
+        db = self.run_path / collection.DB_NAME
+        with closing(sqlite3.connect(db)) as con, con:
+            con.execute("DROP TABLE search_ids")
+        # A v1 search-only queue has an exact count even with no retained PDF.
+        raw = search.read_bytes()
+        search.unlink()
+        self.assertEqual(collection.status(self.run_path)["duplicate_card_links"], 1)
+        with closing(sqlite3.connect(db)) as con, con:
+            con.execute("CREATE TABLE reused (id TEXT PRIMARY KEY, role TEXT, sha256 TEXT)")
+            con.executemany("INSERT INTO reused VALUES(?, 'QA', 'synthetic')", [("100002",), ("100007",)])
+            con.execute("INSERT INTO queue (id,state) VALUES ('100007','active')")
+        search.write_bytes(raw)
+        before = db.read_bytes()
+        result = collection.status(self.run_path)
+        self.assertEqual((result["unique_vacancies"], result["unique_search_ids"],
+                          result["duplicate_card_links"]), (3, 2, 1))
+        self.assertEqual(db.read_bytes(), before)
+        search.write_bytes(search_pdf([[self.policy.url("100002")]]))
+        result = collection.status(self.run_path)
+        self.assertIsNone(result["unique_search_ids"])
+        self.assertIsNone(result["duplicate_card_links"])
+        collection.export_html(self.run_path, 3, "queue-legacy.html")
+        self.assertIn("Повторов ссылок: нет данных", (self.run_path / "queue-legacy.html").read_text())
+        self.assertEqual(result["unique_vacancies"], 3)
+        self.assertEqual(db.read_bytes(), before)
+
+    def test_disjoint_reuse_and_repeated_search(self):
+        with collection.opened(self.run_path) as (con, _):
+            con.execute("CREATE TABLE reused (id TEXT PRIMARY KEY, role TEXT, sha256 TEXT)")
+            con.execute("INSERT INTO reused VALUES('100009','QA','synthetic')")
+            con.execute("INSERT INTO queue (id,state) VALUES ('100009','active')")
+        self.add(["100001", "100001", "100002"])
+        result = collection.add_search(self.run_path, self.run_path / "search", 3)
+        self.assertEqual(result["repeated_input_files"], 1)
+        self.assertEqual((result["unique_vacancies"], result["unique_search_ids"],
+                          result["duplicate_card_links"]), (3, 2, 1))
+
+    def test_status_never_repairs_sealed_flag(self):
+        (self.run_path / "manifest.json").write_text("{}")
+        db = self.run_path / collection.DB_NAME
+        before = db.read_bytes()
+        self.assertTrue(collection.status(self.run_path)["finalized"])
+        self.assertEqual(db.read_bytes(), before)
 
     def test_confirm_resume_hh_hold_and_retry(self):
         self.add(["100001", "100002"])

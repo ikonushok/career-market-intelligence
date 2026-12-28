@@ -170,26 +170,78 @@ def add_search(root: Path, path: Path, limit: int) -> dict:
             con.execute("INSERT OR REPLACE INTO inputs VALUES(?,?,?,?,?,?,?)",
                         (sha, parsed.pages, len(parsed.uris), len(ids),
                          len(parsed.uris) - len(ids) - len(pagination), json.dumps(list(dict.fromkeys(pagination))), None))
-            for identity in dict.fromkeys(ids):
+            # A reused ID can already be in queue. Record its search origin independently.
+            con.execute("CREATE TABLE IF NOT EXISTS search_ids "
+                        "(sha TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(sha,id))")
+            unique_ids = dict.fromkeys(ids)
+            con.executemany("INSERT INTO search_ids(sha,id) VALUES(?,?)", ((sha, i) for i in unique_ids))
+            for identity in unique_ids:
                 prior = con.execute("SELECT kind,reason FROM history WHERE id=?", (identity,)).fetchone()
                 state, reason = tuple(prior) if prior else ("pending", "")
                 con.execute("INSERT OR IGNORE INTO queue(id,state,reason) VALUES(?,?,?)", (identity, state, reason))
-        result = _status(con)
+        result = _status(con, root, policy)
         result.update(search_files_found=len(paths), search_files_inspected=min(limit, len(paths)),
                       search_files_unscanned=max(0, len(paths)-limit), repeated_input_files=skipped,
                       search_errors=diagnostics)
         return result
 
 
-def _status(con) -> dict:
+def _search_unique(con, root, policy, inputs, unique):
+    """Count the union of successful search IDs, including overlaps with reuse."""
+    missing = {r["sha"]: r["card_links"] for r in inputs if r["card_links"]}
+    if not missing:
+        return 0
+    tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    ids = set()
+    if "search_ids" in tables:
+        for digest, identity in con.execute(
+                "SELECT s.sha,s.id FROM search_ids s JOIN inputs i ON i.sha=s.sha WHERE i.error IS NULL"):
+            ids.add(identity)
+            missing.pop(digest, None)
+    if not missing:
+        return len(ids)
+    # Legacy v1 did not persist the mapping. With only searches every queue ID came from one.
+    if "reused" not in tables or not con.execute("SELECT 1 FROM reused LIMIT 1").fetchone():
+        return unique
+    # Mixed v1 queues require the original, successful inputs. Never infer overlap from totals.
+    if root is None or policy is None:
+        return None
+    folder = root / "search"
+    if folder.is_symlink() or not folder.is_dir():
+        return None
+    try:
+        for path in _inputs(folder):
+            try:
+                raw = read_stable_pdf(path)
+            except SourceError:
+                continue
+            digest = hashlib.sha256(raw).hexdigest()
+            if digest not in missing:
+                continue
+            parsed = read_links(raw)
+            found = [i for uri in parsed.uris if (i := policy.direct_id(uri))]
+            if parsed.error or len(found) != missing[digest]:
+                return None
+            ids.update(found)
+            del missing[digest]
+            if not missing:
+                return len(ids)
+    except OSError:
+        return None
+    return None
+
+
+def _status(con, root=None, policy=None) -> dict:
     inputs = con.execute("SELECT * FROM inputs WHERE error IS NULL ORDER BY rowid").fetchall()
     counts = Counter(r[0] for r in con.execute("SELECT state FROM queue"))
     review = Counter(r[0] for r in con.execute("SELECT review FROM queue WHERE state='active'"))
     card_links = sum(r["card_links"] for r in inputs)
     unique = sum(counts.values())
+    search_unique = _search_unique(con, root, policy, inputs, unique)
     return {"finalized": bool(con.execute("SELECT sealed FROM config").fetchone()[0]), "search_pdfs": len(inputs), "failed_search_pdfs": con.execute("SELECT count(*) FROM inputs WHERE error IS NOT NULL").fetchone()[0], "search_pdf_pages": sum(r["pages"] for r in inputs),
             "uri_annotations": sum(r["links"] for r in inputs), "card_links": card_links,
-            "unique_vacancies": unique, "duplicate_card_links": card_links - unique,
+            "unique_vacancies": unique, "unique_search_ids": search_unique,
+            "duplicate_card_links": None if search_unique is None else card_links - search_unique,
             "ignored_links": sum(r["ignored"] for r in inputs),
             "pagination_page_indexes": list(dict.fromkeys(p for r in inputs for p in json.loads(r["pagination"]))),
             "historical": counts["historical"], "excluded": counts["excluded"],
@@ -200,8 +252,11 @@ def _status(con) -> dict:
 
 
 def status(root: Path) -> dict:
-    with opened(root) as (con, _):
-        out = _status(con)
+    from .transfers import queue
+
+    with queue(root, False) as (con, policy):
+        out = _status(con, root, policy)
+        out["finalized"] = out["finalized"] or any(os.path.lexists(root / name) for name in FINAL_FILES)
         out["corpus_state"] = ("verified" if (root / "verified.json").is_file() else
                                "pending" if (root / "finalization.json").is_file() else "unconfirmed")
         last = con.execute("SELECT data FROM scan_meta").fetchone()
@@ -248,7 +303,7 @@ def export_html(root: Path, size: int, filename: str, *, compact: bool = False) 
                 raise SourceError("collection_invalid_database")
             cfg = configs[0]
             policy = CardPolicy(cfg["origin"], cfg["prefix"])
-            summary = _status(con)
+            summary = _status(con, root, policy)
             # Reflect the interrupted-export guard without repairing the DB.
             summary["finalized"] = summary["finalized"] or any(os.path.lexists(root / name) for name in FINAL_FILES)
             proposal = _batch(con, policy, size)
@@ -351,7 +406,7 @@ def scan(root: Path, limit: int, review_out: str | None = None) -> dict:
         if os.path.lexists(root / "finalization.json"):
             raise SourceError("collection_finalization_started")
         summary, rows = _scan(con, policy, root, limit)
-        out = {**_status(con), "scan": summary,
+        out = {**_status(con, root, policy), "scan": summary,
                "files": [{"pdf": Path(r["pdf"]).name, "id": r["hh_id"], "status": r["status"],
                           "reason": r["reason"], "sha256": r["raw_sha256"]} for r in rows]}
         if review_out is not None:
@@ -426,7 +481,7 @@ def accept_many(root: Path, decisions: list[tuple[str, str, str]], limit: int) -
                 updates.append((sha, Path(matches[0]["pdf"]).name, title.strip(), identity))
         if error is None:
             con.executemany("UPDATE queue SET state='accepted',review='confirmed',accepted_sha=?,accepted_pdf=?,title=? WHERE id=?", updates)
-        result = _status(con)
+        result = _status(con, root, policy)
     if error:
         raise SourceError(error)
     return result
@@ -444,7 +499,7 @@ def decide(root: Path, identity: str, action: str, reason: str) -> dict:
             raise SourceError("collection_invalid_decision_transition")
         con.execute("UPDATE queue SET state=?,reason=?,review='' WHERE id=?",
                     ("pending" if action == "retry" else "excluded", reason, identity))
-        return _status(con)
+        return _status(con, root, policy)
 
 
 def _exclusive_text(path: Path, data: str) -> None:

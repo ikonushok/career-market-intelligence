@@ -210,6 +210,13 @@ def _finalize(root, data, limit, apply):
                       state="verified" if receipt else "recovering" if journal else "ready")
         result["missing_metadata"] = missing_metadata(dict(zip(FIELDS, additions[i])) for i in new)
         if not apply:
+            # Explicit, local inspection of one proposed CSV row. Keep normal output aggregate-only.
+            preview = os.environ.get("CMI_HH_PREVIEW_ID")
+            if preview:
+                require(preview in additions, "preview_id_not_accepted")
+                fields = dict(zip(FIELDS, additions[preview]))
+                result["metadata_preview"] = {key: fields[key] for key in
+                                              ("source_id", "title", "company", "location", "work_conditions")}
             return result
         if not receipt:
             publish(marker, encoded(plan))

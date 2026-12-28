@@ -312,6 +312,71 @@ finalize.finalize(Path(sys.argv[1]), Path(sys.argv[2]), 3, True)
         self.finalize()
         self.assert_complete()
 
+    def _reuse_search_overlap(self, reuse_first):
+        from career_market_intelligence.sources import collection_archive, deferred
+
+        source = self.run.rename(self.data / "collection-synthetic")
+        a, b, c = "100003", "100001", "100002"
+        for identity in (b, c):
+            (source / "cards" / (identity + ".pdf")).write_bytes(self.card(identity))
+            collection.decide(source, identity, "exclude", "defer:QA")
+        collection.export_manifest(source, 3, "exclusions")
+        collection_archive.archive(source, self.data, 100, True)
+        root = collection_archive.managed(self.data, Path("mixed"))
+        policy = CardPolicy()
+        collection.create_run(root, policy, "test", [], [], [])
+        search = root / "search" / "results.pdf"
+        search.write_bytes(search_pdf([[policy.url(i) for i in (a, a, b)]]))
+
+        def counts():
+            result = collection.status(root)
+            return tuple(result[k] for k in ("card_links", "unique_search_ids",
+                                             "duplicate_card_links", "unique_vacancies"))
+
+        if reuse_first:
+            deferred.reuse(root, self.data, "QA", [b, c], 3, True)
+            self.assertEqual(counts(), (0, 0, 0, 2))
+            collection.add_search(root, search, 3)
+        else:
+            collection.add_search(root, search, 3)
+            self.assertEqual(counts(), (3, 2, 1, 2))
+            deferred.reuse(root, self.data, "QA", [b, c], 3, True)
+        self.assertEqual(counts(), (3, 2, 1, 3))
+        self.assertEqual(collection.add_search(root, search, 3)["repeated_input_files"], 1)
+        self.assertEqual(counts(), (3, 2, 1, 3))
+        # A second successful search mentions C for the first time and B a second time.
+        more = root / "search" / "more.pdf"
+        more.write_bytes(search_pdf([[policy.url(c), policy.url(b)]]))
+        collection.add_search(root, more, 3)
+        self.assertEqual(counts(), (5, 3, 2, 3))
+        with patch.object(collection, "read_links", side_effect=AssertionError):
+            self.assertEqual(counts(), (5, 3, 2, 3))
+
+    def test_reuse_before_search(self):
+        self._reuse_search_overlap(True)
+
+    def test_search_before_reuse(self):
+        self._reuse_search_overlap(False)
+
+    def test_hh_header_without_space_still_requires_first_line(self):
+        from career_market_intelligence.sources.pdf_reader import PDFText
+        from career_market_intelligence.sources.hh_metadata import hh_metadata
+
+        header = "Вакансия Инженер в Уфе, работа в компании Пример. ИТ"
+        def extract(first):
+            return hh_metadata(PDFText("test", 1, (first,)), "Инженер")
+        for prefix in ("", "01.01.2026, 9:05", "01.01.2026, 13:39  ", "01.01.2026, 13:39"):
+            with self.subTest(prefix=prefix):
+                fields = extract(prefix + header)
+                self.assertEqual(fields["company"], "Пример. ИТ")
+                self.assertEqual(fields["registry"]["title"], header)
+        for prefix in ("Текст ", "Описание вакансии\n", "13:39", "01.01.2026, 13:3",
+                       "01.01.2026, 13:390", "01.01.2026, 13:39 — "):
+            with self.subTest(prefix=prefix):
+                fields = extract(prefix + header)
+                self.assertIsNone(fields["company"])
+                self.assertEqual(fields["registry"]["title"], "Инженер")
+
     def test_metadata_round_trip_and_drift(self):
         from career_market_intelligence.sources.pdf_reader import PDFText, read_pdf
 
@@ -321,14 +386,26 @@ finalize.finalize(Path(sys.argv[1]), Path(sys.argv[2]), 3, True)
 
         def rendered(raw, *, registry):
             parsed = read_pdf(raw, registry=registry)
-            first = (f"01.01.2026, 12:00   {header}\n   Опубликована 01.01.2026\n"
+            first = (f"01.01.2026, 12:00{header}\n   Опубликована 01.01.2026\n"
                      f"Где работать   Казань   ·   улица Примерная\n  Условия   {conditions}\n"
                      + parsed.pages[0])
             return PDFText("synthetic", 1, (first,), plain_characters=123, pdf_title=header)
 
         with patch("career_market_intelligence.sources.pdf.read_pdf", rendered):
-            self.assertEqual(self.finalize(False)["missing_metadata"], {})
-            self.finalize()
+            with patch.dict("os.environ", CMI_HH_PREVIEW_ID=""):
+                self.assertNotIn("metadata_preview", self.finalize(False))
+            before = self.snapshot()
+            with patch.dict("os.environ", CMI_HH_PREVIEW_ID="999999"):
+                with self.assertRaisesRegex(SourceError, "preview_id_not_accepted"):
+                    self.finalize(False)
+            with patch.dict("os.environ", CMI_HH_PREVIEW_ID="100001"):
+                plan = self.cli("collection", "finalize", self.run, "--data", self.data, "--dry-run")
+                self.assertEqual(plan["missing_metadata"], {})
+                self.assertEqual(plan["metadata_preview"],
+                                 {"source_id": "100001", "title": header, "company": "Альфа, филиал",
+                                  "location": "Казань", "work_conditions": conditions})
+                self.assertEqual(self.snapshot(), before)
+                self.assertNotIn("metadata_preview", self.finalize())
         with self.reg.open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.DictReader(stream))
         self.assertEqual(len(rows), 2)
