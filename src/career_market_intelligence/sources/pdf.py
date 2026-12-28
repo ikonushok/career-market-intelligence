@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from career_market_intelligence.domain.models import DocumentReceipt, VacancyInput, digest
 from career_market_intelligence.sources.adapters import MAX_FILE_BYTES, Page, RawRow, SourceError
+from career_market_intelligence.sources.hh_metadata import hh_metadata
 from career_market_intelligence.sources.pdf_reader import (
     MAX_BYTES, NORMALIZATION_VERSION, PDFText, parser_version, read_pdf,
 )
@@ -45,6 +46,16 @@ class PDFFileAdapter:
         self.input_digest: str | None = None
         self._rows: list | None = None
         self._parsed: OrderedDict[str, PDFText] = OrderedDict()
+
+    @classmethod
+    def from_entries(cls, directory: Path, source: str, entries: list[dict], *, hh_registry=False):
+        """Reuse lazy PDF import for a verified in-memory subset, without a second manifest file."""
+        adapter = cls(directory / "manifest.json", source)
+        if hh_registry:
+            adapter.reader = lambda raw: read_pdf(raw, registry=True)
+        adapter.input_digest = digest(entries)
+        adapter._rows = entries
+        return adapter
 
     def _load(self):
         if self.reader is read_pdf and parser_version() is None:
@@ -136,6 +147,10 @@ class PDFFileAdapter:
                       "config_fingerprint": parsed.fingerprint,
                       "normalization_version": NORMALIZATION_VERSION, "page_spans": spans,
                       "repeated_boundaries": repeated_boundaries(parsed.pages, spans)}
+        if parsed.plain_characters is not None:
+            fields = hh_metadata(parsed, metadata["title"])
+            provenance["registry"] = fields.pop("registry")
+            metadata.update(fields)
         try:
             vacancy = VacancyInput.model_validate({**metadata, "description": description,
                                                    "document": provenance})

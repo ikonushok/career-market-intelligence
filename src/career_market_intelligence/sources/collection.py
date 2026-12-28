@@ -22,7 +22,7 @@ DB_NAME = "collection.sqlite3"
 APP_ID = 0x434D4943
 VERSION = 1
 MAX_BATCH = 100
-FINAL_FILES = ("manifest.json", "accepted.csv", "exclusions.csv")
+FINAL_FILES = ("manifest.json", "accepted.csv", "exclusions.csv", "finalization.json")
 SCHEMA = """
 CREATE TABLE config (origin TEXT NOT NULL, prefix TEXT NOT NULL, scope TEXT NOT NULL, nonce TEXT NOT NULL, sealed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE history (id TEXT PRIMARY KEY, kind TEXT NOT NULL, reason TEXT NOT NULL);
@@ -202,6 +202,8 @@ def _status(con) -> dict:
 def status(root: Path) -> dict:
     with opened(root) as (con, _):
         out = _status(con)
+        out["corpus_state"] = ("verified" if (root / "verified.json").is_file() else
+                               "pending" if (root / "finalization.json").is_file() else "unconfirmed")
         last = con.execute("SELECT data FROM scan_meta").fetchone()
         out["last_scan"] = json.loads(last[0]) if last else None
         return out
@@ -346,6 +348,8 @@ def scan(root: Path, limit: int, review_out: str | None = None) -> dict:
     if review_out is not None and not re.fullmatch(r"review-[a-zA-Z0-9_-]{1,64}\.csv", review_out):
         raise SourceError("collection_review_filename_invalid")
     with opened(root) as (con, policy):
+        if os.path.lexists(root / "finalization.json"):
+            raise SourceError("collection_finalization_started")
         summary, rows = _scan(con, policy, root, limit)
         out = {**_status(con), "scan": summary,
                "files": [{"pdf": Path(r["pdf"]).name, "id": r["hh_id"], "status": r["status"],
@@ -456,6 +460,8 @@ def export_manifest(root: Path, limit: int, format: str = "manifest") -> dict:
     """Only accepted PDFs whose exact bytes remain valid; never import automatically."""
     error = None
     with opened(root) as (con, policy):
+        if os.path.lexists(root / "finalization.json"):
+            raise SourceError("collection_finalization_started")
         summary, _ = _scan(con, policy, root, limit)
         rows = con.execute("SELECT * FROM queue WHERE state='accepted' ORDER BY seq").fetchall()
         if not summary["queue_updated"]:
@@ -475,7 +481,7 @@ def export_manifest(root: Path, limit: int, format: str = "manifest") -> dict:
     return {"accepted": len(rows), "output": name, "source": policy.source, "imported": False}
 
 
-def _export_file(root, policy, con, rows, format):
+def export_content(policy, con, rows, format):
     if format == "manifest":
         name = "manifest.json"
         manifest = [{"path": "cards/" + r["accepted_pdf"], "source_id": r["id"], "title": r["title"],
@@ -497,5 +503,10 @@ def _export_file(root, policy, con, rows, format):
         else:
             raise SourceError("collection_invalid_export_format")
         data = output.getvalue()
+    return name, data
+
+
+def _export_file(root, policy, con, rows, format):
+    name, data = export_content(policy, con, rows, format)
     _exclusive_text(root / name, data)
     return name

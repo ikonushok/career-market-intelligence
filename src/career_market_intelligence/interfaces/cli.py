@@ -219,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
                                             project_matcher=matcher)
             print(json.dumps(report,ensure_ascii=False,indent=2))
             return 0
-        if args.command == "collection":
+        if args.command in {"collection", "corpus"}:
             from .collection import run as run_collection
             print(json.dumps(run_collection(args), ensure_ascii=False, indent=2))
             return 0

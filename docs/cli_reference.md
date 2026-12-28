@@ -246,6 +246,10 @@ printf '%s\n' "$CMI_DEMO/report.html"
 | `retry RUN ID --reason "Причина"` | Вернуть активный ID в ожидающие; не открывает вкладки |
 | `exclude RUN ID --reason "Причина"` | Исключить активный или ожидающий ID явно в рамках текущего scope |
 | `export RUN --format manifest\|registry\|exclusions --limit 1000` | Создать манифест, финальный CSV или список исключений (по одной команде), завершить очередь |
+| `ingest-downloads RUN --downloads DIR --file NAME [--file NAME] --limit 3 --dry-run` | Проверить выбранные PDF активной партии. Замена на `--apply` переносит их в cards |
+| `finalize RUN --data data --limit 1000 --dry-run` | План для общего корпуса HH. Замена на `--apply` выполняет или продолжает перенос и импорт |
+
+Отдельная команда `cmi corpus verify --data data --confirm-authorized` проверяет согласованность PDF, CSV, SHA-256 и SQLite без записи. В `metadata` отражены пропуски и количество проверенных и исторических версий. В плане финализации поле `missing_metadata` относится к новым записям. [Условия переноса и восстановление](collection/README.md#finalize).
 
 Все указанные примеры дополняйте `--confirm-authorized`. `--limit` для scan/accept/export должен охватить **всю** папку cards, default 3; неполный скан, незавершённая загрузка или изменяющийся файл не разрешают принять документ. Шаблон `review-*.csv` содержит `id,sha256,title,complete_description`; заполните title, установите true только для лично проверенных PDF, удалите непроверенные строки. Ни одна запись не принимается, если хотя бы одна строка неверна. `accepted` — подтверждённые и не утратившие проверку, `pending` — не начатые, `active` — текущая партия, `active_review` — её диагностические состояния; `requires_review` не включает missing. Файлы unknown, unexpected, conflict и повреждённые показаны отдельно. Не смешивайте эти счётчики с рыночной частотой.
 

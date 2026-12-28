@@ -6,6 +6,10 @@ from career_market_intelligence.sources.collection_policy import CardPolicy
 
 
 def register(commands, positive):
+    corpus = commands.add_parser("corpus", help="check the private market corpus")
+    verify = corpus.add_subparsers(dest="corpus_action", required=True).add_parser("verify")
+    verify.add_argument("--data", type=Path, default=Path("data"))
+    verify.add_argument("--confirm-authorized", action="store_true", required=True)
     parser = commands.add_parser("collection", help="private resumable PDF collection queue")
     actions = parser.add_subparsers(dest="collection_action", required=True)
 
@@ -15,6 +19,17 @@ def register(commands, positive):
         p.add_argument("--confirm-authorized", action="store_true", required=True,
                        help="confirm authorized local processing; not a site automation permission")
         return p
+
+    finalize = action("finalize", "verify and commit accepted HH cards to the existing market")
+    finalize.add_argument("--data", type=Path, default=Path("data"))
+    downloads = action("ingest-downloads", "move named PDFs for active IDs to the private cards folder")
+    downloads.add_argument("--downloads", type=Path, required=True)
+    downloads.add_argument("--file", type=Path, action="append", required=True, help="PDF basename, repeatable")
+    for command in (finalize, downloads):
+        command.add_argument("--limit", type=positive, default=3)
+        mode = command.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--apply", action="store_true")
+        mode.add_argument("--dry-run", action="store_true")
 
     init = action("init", "create a new private run (never overwrite)")
     init.add_argument("--scope", required=True, help="search criteria, date and geography")
@@ -61,8 +76,17 @@ def register(commands, positive):
 
 
 def run(args):
+    if args.command == "corpus":
+        from ..storage.corpus import verify
+        return verify(args.data)
     name = args.collection_action
     root = args.run
+    if name == "finalize":
+        from ..sources.finalize import finalize
+        return finalize(root, args.data, args.limit, args.apply)
+    if name == "ingest-downloads":
+        from ..sources.transfers import downloads
+        return downloads(root, args.downloads, args.file, args.limit, args.apply)
     if name == "init":
         return collection.create_run(root, CardPolicy(args.origin, args.card_prefix), args.scope,
                                      args.exclude_registry, args.exclude_reviewed, args.exclude_reason)

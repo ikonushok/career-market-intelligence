@@ -32,7 +32,15 @@ class PageSpan(Contract):
     end: int = Field(gt=0)
 
 
+class PDFRegistryMetadata(Contract):
+    """Printable header and plain-text length, independent of layout-based evidence offsets."""
+    title: NonBlank
+    characters: int = Field(gt=0)
+    work_conditions: str | None = None
+
+
 class DocumentProvenance(Contract):
+    registry: PDFRegistryMetadata | None = None
     raw_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     parser: NonBlank
     config_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -171,6 +179,9 @@ class VacancyInput(Contract):
         # Preserve frozen JSON/replay/cache identities from before PDF-1.
         if self.document is None:
             data.pop("document")
+        elif self.document.registry is None:
+            # Previously imported PDFs have immutable snapshot/cache identities.
+            data["document"].pop("registry", None)
         return digest(data)
 
 

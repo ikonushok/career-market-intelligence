@@ -30,6 +30,8 @@ class PDFText:
     pages_total: int | None
     pages: tuple[str, ...]
     error: str | None = None
+    plain_characters: int | None = None
+    pdf_title: str | None = None
 
     @property
     def fingerprint(self) -> str:
@@ -51,7 +53,7 @@ def normalize_page(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.split("\n")).strip()
 
 
-def read_pdf(raw: bytes) -> PDFText:
+def read_pdf(raw: bytes, *, registry: bool = False) -> PDFText:
     parser = parser_version()
     if parser is None:
         return PDFText("unavailable", None, (), "pdf_dependency_missing")
@@ -59,7 +61,7 @@ def read_pdf(raw: bytes) -> PDFText:
         return PDFText(parser, None, (), "pdf_file_limit")
     try:
         result = subprocess.run(
-            [sys.executable, "-I", "-B", "-m", __name__], input=raw,
+            [sys.executable, "-I", "-B", "-m", __name__] + (["--registry"] if registry else []), input=raw,
             env={"PATH": os.defpath, "PYTHONUTF8": "1"},
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=TIMEOUT,
             check=False,
@@ -67,19 +69,21 @@ def read_pdf(raw: bytes) -> PDFText:
         if result.returncode:
             return PDFText(parser, None, (), "pdf_parser_failure")
         parsed = json.loads(result.stdout)
-        return PDFText(parser, parsed["total"], tuple(parsed["pages"]), parsed["error"])
+        return PDFText(parser, parsed["total"], tuple(parsed["pages"]), parsed["error"],
+                       parsed.get("plain_characters"), parsed.get("pdf_title"))
     except subprocess.TimeoutExpired:
         return PDFText(parser, None, (), "pdf_timeout")
     except (OSError, ValueError, KeyError, TypeError):
         return PDFText(parser, None, (), "pdf_parser_failure")
 
 
-def _worker(raw: bytes) -> dict:
+def _worker(raw: bytes, *, registry: bool = False) -> dict:
     from pypdf import PdfReader
 
     total = None
     pages = []
     error = None
+    extra = {}
     # Some parsers recover from structural errors or skip content with warnings.
     # Treat warnings as uncertain, not as a successful full document.
     class WarningCounter(logging.Handler):
@@ -114,10 +118,24 @@ def _worker(raw: bytes) -> dict:
                         pages.append(text)
                     if error is None and (handler.warned or any(not p for p in pages)):
                         error = "pdf_partial_text" if any(pages) else "pdf_no_text"
+                    if registry and error is None:
+                        # Keep the historical CSV convention without changing normalized page spans.
+                        length = total - 1
+                        for page in reader.pages:
+                            length += len(page.extract_text() or "")
+                            if length > MAX_CHARS:
+                                error = "pdf_text_limit"
+                                break
+                        title = reader.metadata.title if reader.metadata else None
+                        if handler.warned:
+                            error = "pdf_partial_text"
+                        extra["plain_characters"] = length
+                        if isinstance(title, str) and len(title) <= 500:
+                            extra["pdf_title"] = title
     except Exception:
         error = "pdf_partial_decode" if pages else "pdf_invalid_or_decode"
-    return {"total": total, "pages": pages, "error": error}
+    return {"total": total, "pages": pages, "error": error, **extra}
 
 
 if __name__ == "__main__":
-    print(json.dumps(_worker(sys.stdin.buffer.read(MAX_BYTES + 1)), ensure_ascii=True))
+    print(json.dumps(_worker(sys.stdin.buffer.read(MAX_BYTES + 1), registry="--registry" in sys.argv), ensure_ascii=True))
