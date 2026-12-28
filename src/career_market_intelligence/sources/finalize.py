@@ -113,6 +113,11 @@ def project(token, new, additions, reg, sums, prior):
     return plan, reg, sums
 
 
+def collection_token(con, root, data, rows):
+    nonce = con.execute("SELECT nonce FROM config").fetchone()[0]
+    return digest([nonce, str(root.resolve()), str(data.resolve()), [dict(r) for r in rows]])
+
+
 def finalize(root, data, limit, apply):
     with locked(data, apply) as corpus, queue(root, apply) as (con, policy):
         require(policy.is_hh and root.resolve() != data.resolve() and
@@ -123,9 +128,8 @@ def finalize(root, data, limit, apply):
                 "collection_unresolved_queue")
         rows = con.execute("SELECT * FROM queue WHERE state='accepted' ORDER BY seq").fetchall()
         require(rows and len(rows) <= limit, "accepted_count_outside_limit")
-        nonce = con.execute("SELECT nonce FROM config").fetchone()[0]
         marker, done, pending = root / "finalization.json", root / "verified.json", corpus / PENDING
-        token = digest([nonce, str(root.resolve()), str(data.resolve()), [dict(r) for r in rows]])
+        token = collection_token(con, root, data, rows)
         journal = optional(pending)
         receipt = optional(done)
         marker_bytes = optional(marker)

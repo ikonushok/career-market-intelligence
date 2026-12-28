@@ -248,6 +248,13 @@ printf '%s\n' "$CMI_DEMO/report.html"
 | `export RUN --format manifest\|registry\|exclusions --limit 1000` | Создать манифест, финальный CSV или список исключений (по одной команде), завершить очередь |
 | `ingest-downloads RUN --downloads DIR --file NAME [--file NAME] --limit 3 --dry-run` | Проверить выбранные PDF активной партии. Замена на `--apply` переносит их в cards |
 | `finalize RUN --data data --limit 1000 --dry-run` | План для общего корпуса HH. Замена на `--apply` выполняет или продолжает перенос и импорт |
+| `init NAME --managed --data data --scope SCOPE` | Новая очередь в `data/collections/active/NAME` |
+| `archive RUN --limit 1000 --dry-run` | Проверить старую или новую завершённую очередь. С `--apply` архивировать и убрать проверенные исходники |
+| `deferred [--role CODE] --limit 20` | Показать отложенные карточки для рассмотрения, включая конфликты версий |
+| `reuse RUN --role CODE --id ID --dry-run` | Включить выбранные карточки в повторное рассмотрение через `--apply` |
+| `cleanup-downloads --downloads DIR --match NAME SHA256 --dry-run` | Удалить через `--apply` только именованные копии с проверенным местом хранения |
+
+[Размещение данных, повторное рассмотрение и миграция](collection/README.md#archive). Для этих команд `--data` по умолчанию равен `data`. В командах, имеющих предварительный просмотр, выберите ровно один режим `--dry-run` или `--apply`.
 
 Отдельная команда `cmi corpus verify --data data --confirm-authorized` проверяет согласованность PDF, CSV, SHA-256 и SQLite без записи. В `metadata` отражены пропуски и количество проверенных и исторических версий. В плане финализации поле `missing_metadata` относится к новым записям. [Условия переноса и восстановление](collection/README.md#finalize).
 
