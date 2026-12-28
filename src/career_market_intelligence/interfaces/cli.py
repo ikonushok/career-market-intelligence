@@ -66,6 +66,13 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--registry-out", type=Path, help="explicit new private CSV path; existing file is never overwritten")
     from .collection import register as register_collection
     register_collection(commands, positive)
+    reports = commands.add_parser("reports", help="pack or restore one completed report's private support files")
+    reports.add_argument("operation", choices=("archive", "restore"))
+    reports.add_argument("run", type=Path, help="directory under reports/")
+    reports.add_argument("--confirm-authorized", required=True, action="store_true")
+    mode = reports.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--apply", action="store_true")
     exp = commands.add_parser("export", help="read-only JSONL safe metadata (no source content)")
     exp.add_argument("--db", type=Path, default=Path("data/market.sqlite3"))
     exp.add_argument("--all-versions", action="store_true")
@@ -166,6 +173,10 @@ def main(argv: list[str] | None = None) -> int:
     mcp.add_argument("--confirm-synthetic-profile-output",action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.command == "reports":
+            from career_market_intelligence.storage.report_archive import reports
+            print(json.dumps(reports(args.run, args.operation, args.apply), indent=2))
+            return 0
         if args.command=="mcp":
             from career_market_intelligence.interfaces.mcp_server import run_server
             run_server(args)
