@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from ..storage.corpus import NAMES, database, registry, regular, require, sha, verify
+from ..storage.corpus import regular, require, sha, verify_with_ids
 from . import collection
 from .adapters import SourceError
 from .collection_policy import CardPolicy
@@ -256,10 +256,7 @@ def _retire(root, files):
 
 
 def corpus_ids(data):
-    verify(data)
-    index = registry((data / "corpus/registry.csv").read_bytes())
-    return {i: h for (s, i), h in database(data).items()
-            if s == NAMES["hh"] and index["hh", i]["pdf_relative"] == f"pdf/hh/{i}.pdf"}
+    return verify_with_ids(data)[1]
 
 
 def archive(root, data, limit, apply):

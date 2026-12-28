@@ -86,9 +86,13 @@ def missing_metadata(rows):
     return dict(counts)
 
 
-def database(data, *, metadata=None):
+def database(data, *, metadata=None, immutable=False):
     records = {}
-    with closing(sqlite3.connect((data / "market.sqlite3").absolute().as_uri() + "?mode=ro", uri=True)) as db:
+    uri = (data / "market.sqlite3").absolute().as_uri() + "?mode=ro"
+    if immutable:
+        # Audit checks for sidecars and compares the inventory before and after the read.
+        uri += "&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
         db.execute("BEGIN")
         require(db.execute("PRAGMA integrity_check").fetchall() == [("ok",)], "market_integrity_failed")
         for cid, version, source, h, raw in db.execute(
@@ -106,6 +110,11 @@ def database(data, *, metadata=None):
 
 def verify(data, *, staged=None):
     """Only a matching recovery plan may account for extra on-disk files or committed rows."""
+    return verify_with_ids(data, staged=staged)[0]
+
+
+def verify_with_ids(data, *, staged=None, immutable=False):
+    """Derive the archive lookup from the same verified versions, excluding partial PDFs."""
     corpus = layout(data)
     if staged is None:
         require(not (corpus / PENDING).exists(), "finalization_pending")
@@ -132,7 +141,8 @@ def verify(data, *, staged=None):
             found.add(name)
     require(expected.keys() <= found, "corpus_missing_pdf")
     metadata = {}
-    market = database(data, metadata=metadata)
+    market = database(data, metadata=metadata, immutable=immutable)
+    known = {}
     compared = 0
     legacy = 0
     missing = 0
@@ -146,6 +156,8 @@ def verify(data, *, staged=None):
             missing += 1
         else:
             require(h == row["sha256"], "market_pdf_mismatch")
+            if source == "hh" and row["pdf_relative"] == f"pdf/hh/{identity}.pdf":
+                known[identity] = h
             fields = metadata[NAMES[source], identity]
             if fields["characters"] is not None:
                 require(all(str(value) == row[key] for key, value in fields.items()), "market_metadata_mismatch")
@@ -158,4 +170,4 @@ def verify(data, *, staged=None):
             "pdf_partial_text": missing, "integrity": "ok",
             "metadata": {"compared": compared, "legacy": legacy,
                          "registry_missing": missing_metadata(rows.values()),
-                         "market_missing": missing_metadata(metadata.values())}}
+                         "market_missing": missing_metadata(metadata.values())}}, known

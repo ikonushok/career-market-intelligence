@@ -119,6 +119,19 @@ def collection_token(con, root, data, rows):
 
 
 def finalize(root, data, limit, apply):
+    result = _finalize(root, data, limit, apply)
+    if apply and result["state"] == "verified":
+        # Both locks and the transaction have been released. A diagnostic failure
+        # must never make the caller retry an already committed import.
+        try:
+            from ..storage.audit import audit
+            result["storage_audit"] = audit(data, after_finalize=True)
+        except Exception:
+            result["storage_audit"] = {"status": "incomplete", "errors": {"audit_failed": 1}}
+    return result
+
+
+def _finalize(root, data, limit, apply):
     with locked(data, apply) as corpus, queue(root, apply) as (con, policy):
         require(policy.is_hh and root.resolve() != data.resolve() and
                 not root.resolve().is_relative_to(corpus.resolve()), "unsupported_finalization_target")

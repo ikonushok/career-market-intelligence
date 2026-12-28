@@ -66,6 +66,12 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--registry-out", type=Path, help="explicit new private CSV path; existing file is never overwritten")
     from .collection import register as register_collection
     register_collection(commands, positive)
+    storage = commands.add_parser("storage", help="read-only local storage checks")
+    audit = storage.add_subparsers(dest="storage_action", required=True).add_parser("audit")
+    audit.add_argument("--data", type=Path, default=Path("data"))
+    audit.add_argument("--include-workspace", action="store_true",
+                       help="also hash sibling private/, outputs/ and generated_images/ directories")
+    audit.add_argument("--confirm-authorized", required=True, action="store_true")
     reports = commands.add_parser("reports", help="pack or restore one completed report's private support files")
     reports.add_argument("operation", choices=("archive", "restore"))
     reports.add_argument("run", type=Path, help="directory under reports/")
@@ -173,6 +179,11 @@ def main(argv: list[str] | None = None) -> int:
     mcp.add_argument("--confirm-synthetic-profile-output",action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.command == "storage":
+            from ..storage.audit import audit
+            result = audit(args.data, workspace=args.include_workspace)
+            print(json.dumps(result, indent=2))
+            return 0 if result["status"] in {"ok", "review"} else 2
         if args.command == "reports":
             from career_market_intelligence.storage.report_archive import reports
             print(json.dumps(reports(args.run, args.operation, args.apply), indent=2))
