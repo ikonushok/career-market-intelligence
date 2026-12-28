@@ -1,5 +1,37 @@
 <!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CMI · Сравнение прототипов</title><style>
-*{box-sizing:border-box}body{font:16px/1.45 -apple-system,Arial,sans-serif;background:#edf0f3;color:#17283c;margin:0}nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{position:sticky;top:0;z-index:5;background:#152238;color:white;padding:13px 3%}nav b{margin-right:auto}button{background:white;border:1px solid #d5dce4;padding:10px 15px;border-radius:10px;font:inherit;cursor:pointer}button:hover,button.on{background:#c6eee2;color:#123629}main{padding:2% 3%}h1{font-size:clamp(25px,3vw,46px);letter-spacing:-.04em;margin:0}p{margin:6px 0 20px}section{align-items:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}article{background:white;border-radius:16px;overflow:hidden;padding:15px;display:flex;flex-direction:column}h2{font-size:21px;margin:6px 0}article p{font-size:15px;color:#506178;min-height:44px}.view{overflow:hidden;position:relative;margin-top:auto;border-radius:7px;border:1px solid #ddd}iframe{display:block;border:0;transform-origin:top left}article button{margin-top:14px;font-weight:bold}.single main{padding:0}.single main>*,.single article>*,.single article{display:none}.single main section,.single article.visible,.single article.visible .view{display:block;padding:0;border:0;border-radius:0}footer{margin-top:18px;color:#566578}@media(max-width:940px){section{grid-template-columns:1fr}nav{gap:5px}nav button{font-size:13px;padding:8px}article p{min-height:0}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.35 -apple-system,Arial,sans-serif;background:#edf0f3;color:#17283c}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:#152238;color:white;padding:10px 2%}
+nav b{margin-right:auto}
+button{background:white;border:1px solid #d5dce4;padding:8px 13px;border-radius:9px;font:inherit;cursor:pointer}
+button:hover,button.on{background:#c6eee2;color:#123629}
+main{padding:12px 2%}
+h1{font-size:clamp(22px,2vw,32px);letter-spacing:-.035em;margin:0}
+p,footer{font-size:13px;color:#506178;margin:3px 0 10px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+article{background:white;border-radius:13px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr);column-gap:8px;min-height:0}
+h2{font-size:clamp(16px,1.15vw,19px);margin:0;align-self:center}
+article button{grid-area:1/2;font-size:13px;padding:5px 10px;font-weight:600}
+article p{grid-column:1/-1;margin:2px 0 7px}
+.view{grid-column:1/-1;min-height:0;overflow:hidden;position:relative;border-radius:7px;border:1px solid #ddd}
+iframe{position:absolute;inset:0;display:block;border:0;transform-origin:top left}
+footer{margin:7px 0 0;font-size:12px}
+@media(min-width:941px){
+ body:not(.single){height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+ body:not(.single) main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
+ section{grid-template-rows:repeat(2,minmax(155px,1fr))}
+}
+@media(min-width:941px) and (max-height:740px){
+ main{padding-block:6px}h1{font-size:21px}section{gap:7px}article{padding:6px 9px}
+ article p{display:none}.view{grid-row:3;margin-top:5px}footer{margin-top:4px}
+}
+@media(max-width:940px){
+ section{grid-template-columns:1fr}nav{gap:5px}nav button{font-size:13px;padding:7px}
+ .view{height:clamp(175px,52vw,370px)}
+}
+.single main{padding:0}
+.single main>*,.single article>*,.single article{display:none}
+.single main section,.single article.visible,.single article.visible .view{display:block;padding:0;border:0;border-radius:0}
 </style><body><nav><b>CMI　/　Прототипы</b><button onclick="show(-1)">Все четыре</button><button onclick="show(0)">A · Обзор</button><button onclick="show(1)">B · Аналитика</button><button onclick="show(2)">C · Отклики</button><button onclick="show(3)">D · Карьерный навигатор</button></nav><main><h1>Один профиль, четыре варианта отчёта</h1><p>16 вымышленных вакансий · 15 в AI · 8 с похожими задачами. Выберите первый экран, затем сравните, как каждый вариант помогает принять решение.</p><section><article><h2>A · Карьерный обзор</h2><p>Как представить свой опыт? Сравните три направления и аргументы для резюме.</p><div class="view"><iframe title="A · Карьерный обзор" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ru&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27;;style-src &#x27;unsafe-inline&#x27;;img-src data:&quot;&gt;&lt;title&gt;Career Intelligence · Демо&lt;/title&gt;
 &lt;style&gt;
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding:22px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.53 -apple-system,BlinkMacSystemFont,Arial,sans-serif;--bg:#f7f4ed;--ink:#222d36;--a:#a44320;--soft:#f6e5d6;--card:#fffefb;--line:#dcd8ce;--mut:#60676b;--rad:4px}body.B{--bg:#f0f3fa;--ink:#14213f;--a:#4449be;--soft:#e9eaff;--line:#dfe4f1;--card:white;--mut:#566582;--rad:14px}body.C{--bg:#f5f7ef;--ink:#153e33;--a:#1a6753;--soft:#e2efd9;--line:#d2dfd1;--mut:#51685d;--card:#fffffb;--rad:23px}
@@ -2336,6 +2368,23 @@ jump(view,false,true);progress()
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div><button onclick="show(3)">Развернуть D ↗</button></article></section><footer>Варианты работают независимо. Переключайтесь кнопками сверху. В A, B и C отметки сбрасываются при перезагрузке. В D они сохраняются, если браузер разрешает локальное хранение.</footer></main>
 <script>
 let mode=-1;const list=[...document.querySelectorAll('article')];
-function fit(){list.forEach((a,i)=>{if(mode>=0&&mode!==i)return;const w=a.querySelector('.view'),f=w.firstElementChild,k=mode<0?w.clientWidth/1320:1,h=mode<0?1080:innerHeight-document.querySelector('nav').offsetHeight;w.style.height=h*k+'px';f.style.cssText='width:'+(mode<0?'1320px':'100%')+';height:'+h+'px;transform:scale('+k+')'})}
+function fit(){
+  list.forEach((card,i)=>{
+    if(mode>=0 && mode!==i)return;
+    const box=card.querySelector('.view'), frame=box.firstElementChild;
+    if(mode>=0){
+      box.style.height=(innerHeight-document.querySelector('nav').offsetHeight)+'px';
+      frame.style.cssText='width:100%;height:100%;transform:none';
+      return;
+    }
+    box.style.height='';
+    const scale=box.clientWidth/1320;
+    if(scale>0)frame.style.cssText='width:1320px;height:'+Math.ceil(box.clientHeight/scale)+'px;transform:scale('+scale+')';
+  });
+}
+if(typeof ResizeObserver!=='undefined'){
+  const resize=new ResizeObserver(fit);
+  list.forEach(card=>resize.observe(card.querySelector('.view')));
+}
 function show(m){mode=m;document.body.classList.toggle('single',m>=0);list.forEach((a,i)=>a.classList.toggle('visible',m===i));document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===m+1));fit();window.scrollTo(0,0)}window.onresize=fit;show(-1)
 </script></body></html>
