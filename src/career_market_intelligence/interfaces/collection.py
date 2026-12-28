@@ -29,6 +29,9 @@ def register(commands, positive):
     action("status", "show persisted aggregate progress")
     preview = action("batch", "preview next batch or resume active URLs")
     preview.add_argument("--size", type=positive, default=15)
+    html = action("html", "export a read-only private HTML queue snapshot (no browser launch)")
+    html.add_argument("--size", type=positive, default=15)
+    html.add_argument("--output", required=True, help="new queue-N.html filename inside run")
     start = action("start", "activate only the explicitly confirmed preview")
     start.add_argument("--size", type=positive, default=15)
     start.add_argument("--confirm-batch", required=True)
@@ -68,6 +71,8 @@ def run(args):
         return collection.status(root)
     if name == "batch":
         return collection.batch(root, args.size)
+    if name == "html":
+        return collection.export_html(root, args.size, args.output)
     if name == "start":
         return collection.start(root, args.size, args.confirm_batch, open_browser=args.open_chrome,
                                 confirm_browser_authorized=args.confirm_browser_authorized)

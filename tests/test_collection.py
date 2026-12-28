@@ -2,11 +2,14 @@
 import io
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from contextlib import closing
+from html.parser import HTMLParser
 from unittest.mock import patch
 
 from pypdf import PdfReader, PdfWriter
@@ -256,6 +259,112 @@ class CollectionTests(unittest.TestCase):
         result = subprocess.run(command + ["--confirm-authorized"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["unique_vacancies"], 0)
+
+    def test_html_preview_active_and_history_is_read_only(self):
+        self.add(["100001", "100002", "100003", "100004", "100005"])
+        db = self.run_path / collection.DB_NAME
+        before = db.read_bytes()
+        with patch("career_market_intelligence.sources.collection.launch_chrome") as launch:
+            preview = collection.export_html(self.run_path, 1, "queue-preview.html")
+            launch.assert_not_called()
+        self.assertEqual(db.read_bytes(), before)
+        self.assertEqual((preview["batch_size"], preview["pending"], preview["active"]), (1, 3, 0))
+        self.assertTrue(preview["snapshot_only"])
+        path = self.run_path / preview["output"]
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        page = path.read_text()
+        self.assertIn("Предпросмотр следующей партии (1)", page)
+        self.assertIn("Остальная очередь (2)", page)
+        self.assertIn("Обработанные ID (2)", page)
+        self.assertIn("HH: только ручное открытие и печать", page)
+        self.assertIn('href="https://hh.ru/vacancy/100005"', page)
+        self.assertNotIn('href="https://hh.ru/vacancy/100003"', page)
+        self.assertNotIn('href="https://hh.ru/vacancy/100004"', page)
+        self.assertNotIn(collection.batch(self.run_path, 1)["confirmation"], page)
+        self.start(1)
+        before = db.read_bytes()
+        result = collection.export_html(self.run_path, 15, "queue-active.html")
+        self.assertEqual(db.read_bytes(), before)
+        self.assertEqual((result["batch_size"], result["active"], result["pending"]), (1, 1, 2))
+        self.assertIn("Активная партия (1)", (self.run_path / result["output"]).read_text())
+        self.assertEqual(path.read_text(), page)  # previous snapshot is unchanged
+
+    def test_html_escapes_text_and_uses_only_canonical_links(self):
+        payload = '<script>alert("test")</script><img src="https://evil.test/pixel">'
+        self.run_path = self.root / "escaped"
+        collection.create_run(self.run_path, self.policy, payload, [], [], [])
+        search = self.run_path / "search" / "a.pdf"
+        search.write_bytes(search_pdf([["https://hh.ru/vacancy/100001?query=SECRET#fragment",
+                                        "https://hh.ru/vacancy/100002", "javascript:alert(1)",
+                                        "https://evil.test/vacancy/100003"]]))
+        collection.add_search(self.run_path, search, 3)
+        self.start(1)
+        self.card("100001")
+        scan = collection.scan(self.run_path, 10)
+        collection.accept(self.run_path, "100001", scan["files"][0]["sha256"], payload, 10)
+        result = collection.export_html(self.run_path, 15, "queue-safe.html")
+        page = (self.run_path / result["output"]).read_text()
+
+        class Audit(HTMLParser):
+            tags = []
+            links = []
+
+            def handle_starttag(self, tag, attrs):
+                self.tags.append(tag)
+                if tag == "a":
+                    self.links.append(dict(attrs)["href"])
+
+        audit = Audit()
+        audit.feed(page)
+        self.assertFalse({"script", "img", "iframe", "form", "link"} & set(audit.tags))
+        self.assertEqual([x for x in audit.links if not x.startswith("#")], [self.policy.url("100002")])
+        self.assertNotIn("SECRET", page)
+        self.assertNotIn(payload, page)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertEqual(page.count("&lt;script&gt;"), 2)
+        self.assertIn('rel="noopener noreferrer"', page)
+
+    def test_html_does_not_repair_or_write_during_other_writer(self):
+        self.add(["100001"])
+        db = self.run_path / collection.DB_NAME
+        # A concurrent producer holds a reserved writer lock. Read the committed snapshot only.
+        with closing(sqlite3.connect(db)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.execute("UPDATE queue SET state='excluded'")
+            result = collection.export_html(self.run_path, 15, "queue-concurrent.html")
+            self.assertEqual(result["pending"], 1)
+            writer.rollback()
+        (self.run_path / "manifest.json").write_text("interrupted export")
+        before = db.read_bytes()
+        result = collection.export_html(self.run_path, 15, "queue-final.html")
+        self.assertTrue(result["finalized"])
+        self.assertEqual(result["batch_size"], 0)
+        self.assertEqual(db.read_bytes(), before)
+        self.assertNotIn('href="https://hh.ru/vacancy/100001"', (self.run_path / result["output"]).read_text())
+
+    def test_html_empty_cli_and_no_overwrite(self):
+        command = [sys.executable, "-B", "-m", "career_market_intelligence.interfaces.cli", "collection",
+                   "html", str(self.run_path), "--output", "queue-empty.html"]
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        result = subprocess.run(command + ["--confirm-authorized"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["batch_size"], 0)
+        output = self.run_path / "queue-empty.html"
+        before = output.read_bytes()
+        with self.assertRaisesRegex(SourceError, "output_exists"):
+            collection.export_html(self.run_path, 15, output.name)
+        self.assertEqual(output.read_bytes(), before)
+        outside = self.root / "outside.html"
+        outside.write_text("unchanged")
+        (self.run_path / "queue-link.html").symlink_to(outside)
+        with self.assertRaisesRegex(SourceError, "output_exists"):
+            collection.export_html(self.run_path, 15, "queue-link.html")
+        self.assertEqual(outside.read_text(), "unchanged")
+        for bad in ("../queue-out.html", str(outside), "batch-03-links.html", "queue-x.csv"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(SourceError, "filename_invalid"):
+                collection.export_html(self.run_path, 15, bad)
+        with self.assertRaisesRegex(SourceError, "invalid_batch_size"):
+            collection.export_html(self.run_path, 101, "queue-invalid.html")
 
 
 if __name__ == "__main__":

@@ -223,6 +223,49 @@ def batch(root: Path, size: int) -> dict:
         return _batch(con, policy, size)
 
 
+def export_html(root: Path, size: int, filename: str) -> dict:
+    """Export a private point-in-time queue view without opening a write transaction."""
+    from .collection_html import render_queue
+
+    if not re.fullmatch(r"queue-[a-zA-Z0-9_-]{1,64}\.html", filename):
+        raise SourceError("collection_html_filename_invalid")
+    root = root.absolute()
+    _private_path(root, directory=True)
+    db = root / DB_NAME
+    _private_path(db, directory=False)
+    # Do not use opened(): it reserves a writer and may repair sealed state.
+    try:
+        with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=1.0)) as con:
+            con.row_factory = sqlite3.Row
+            con.execute("PRAGMA query_only=ON")
+            con.execute("BEGIN")
+            if con.execute("PRAGMA application_id").fetchone()[0] != APP_ID or con.execute("PRAGMA user_version").fetchone()[0] != VERSION:
+                raise SourceError("collection_invalid_database")
+            configs = con.execute("SELECT * FROM config").fetchall()
+            if len(configs) != 1:
+                raise SourceError("collection_invalid_database")
+            cfg = configs[0]
+            policy = CardPolicy(cfg["origin"], cfg["prefix"])
+            summary = _status(con)
+            # Reflect the interrupted-export guard without repairing the DB.
+            summary["finalized"] = summary["finalized"] or any(os.path.lexists(root / name) for name in FINAL_FILES)
+            proposal = _batch(con, policy, size)
+            rows = [dict(r) for r in con.execute(
+                "SELECT id,state,review,title,reason FROM queue ORDER BY seq")]
+            scope = cfg["scope"]
+    except sqlite3.Error:
+        raise SourceError("collection_html_snapshot_unavailable") from None
+
+    # Release the read connection before rendering/writing the independent file.
+    html = render_queue(policy, scope, summary, proposal, rows)
+    _exclusive_text(root / filename, html)
+    return {"output": filename, "unique_vacancies": summary["unique_vacancies"],
+            "accepted": summary["accepted"], "pending": summary["pending"], "active": summary["active"],
+            "batch_size": 0 if summary["finalized"] else len(proposal["cards"]),
+            "finalized": summary["finalized"], "browser_mode": proposal["browser_mode"],
+            "snapshot_only": True, "browser_dispatched": False}
+
+
 def start(root: Path, size: int, confirmation: str, *, open_browser: bool,
           confirm_browser_authorized: bool) -> dict:
     with opened(root) as (con, policy):
