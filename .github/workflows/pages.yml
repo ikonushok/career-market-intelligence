@@ -5,9 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/pages.yml'
-      - 'examples/demo_report.html'
       - 'examples/reports/*.html'
-      - 'examples/demo_report_preview.svg'
       - 'docs/concept/*.html'
   workflow_dispatch:
 
@@ -32,21 +30,11 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Stage only approved public HTML and preview
+      - name: Stage approved reports and concept pages
         shell: bash
         run: |
           set -euo pipefail
           site="${RUNNER_TEMP}/cmi-pages"
-          report=examples/demo_report.html
-          preview=examples/demo_report_preview.svg
-          test -f "$report"
-          test ! -L "$report"
-          test -f "$preview"
-          test ! -L "$preview"
-          install -d "$site/examples"
-          install -m 0644 "$report" "$site/examples/demo_report.html"
-          install -m 0644 "$preview" "$site/examples/demo_report_preview.svg"
-          install -m 0644 "$report" "$site/index.html"
           reports=examples/reports
           test ! -L "$reports"
           install -d "$site/$reports"
@@ -55,6 +43,7 @@ jobs:
             test ! -L "$reports/$file"
             install -m 0644 "$reports/$file" "$site/$reports/$file"
           done
+          install -m 0644 "$site/$reports/Compare.html" "$site/index.html"
           concept=docs/concept
           concepts=(
             00_product_overview.html

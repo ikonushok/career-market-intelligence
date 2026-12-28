@@ -4,13 +4,13 @@
 
 ## 📊 Интерактивные примеры отчётов
 
-**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html?v=6bd0862)**
+**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html?v=vacancy-links)**
 
-| [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html) |
+| [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html?v=vacancy-links) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html?v=vacancy-links) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html?v=vacancy-links) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html?v=vacancy-links) |
 |:---:|:---:|:---:|:---:|
 | Карьерное позиционирование | Исследование рынка | Подготовка к откликам | Объединённый отчёт |
 
-*Открываются в браузере без установки. В примерах используются вымышленное резюме и 16 демонстрационных вакансий.*
+*Открываются в браузере без установки. В примерах используются вымышленное резюме и 16 демонстрационных вакансий. CLI пока формирует упрощённый отчёт.*
 
 ## Описание проекта
 
@@ -124,7 +124,6 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 
 - [Извлечение требований локальной моделью](docs/cli_reference.md#extract-local) через `extract-local` позволяет отдельно выгрузить прогнозы в JSONL. Веса модели в репозиторий не входят.
 - [Подключение локального AI-клиента через MCP](docs/cli_reference.md#mcp-stdio) можно попробовать на вымышленных данных.
-- CLI пока формирует упрощённый отчёт. См. также [первый макет на шести реальных вакансиях](https://ikonushok.github.io/career-market-intelligence/examples/demo_report.html).
 
 ## Концепция проекта
 
