@@ -522,31 +522,11 @@ def validate_context_output(vacancy: Vacancy, output: ProviderOutput, query: Que
     validate_evidence(vacancy, output, taxonomy)
 
 
-class ContextRuleProvider:
-    provider_id = "context-rubric"
-    model_version = "context-rules-v9"
-    prompt_version = "typed-context-v1"
-    mode = "offline_context_rules"
+class SkillAliasMatcher:
+    """Shared literal boundaries and unambiguous aliases for vacancies and resumes."""
 
-    def __init__(self, rubric: RoleRubric, taxonomy: Taxonomy = STAGE2_TAXONOMY,
-                 categories: dict[str, str] | None = None):
-        self.rubric = rubric
+    def __init__(self, taxonomy):
         self.taxonomy = taxonomy
-        self.categories = dict(CATEGORIES if categories is None else categories)
-        self.role_patterns = {
-            r.role: (
-                [(phrase, _literal_pattern(phrase)) for phrase in r.responsibility_phrases],
-                [(str(i), tuple(_signal_pattern(terms) for terms in
-                                (sig.action_terms, sig.object_terms, sig.context_terms) if terms),
-                  sig.max_span_tokens, sig.max_action_object_tokens,
-                  _signal_pattern(sig.excluded_terms) if sig.excluded_terms else None,
-                  sig.context_scope) for i, sig in enumerate(r.responsibility_signals)]
-            ) for r in rubric.roles
-        }
-        self.config_fingerprint = digest([rubric.fingerprint, taxonomy.fingerprint, self.categories,
-                                          self.model_version, self.prompt_version, HEADINGS,
-                                          [p.pattern for p in (NEGATIVE,PREFERRED,REQUIRED,MINIMUM,CANDIDATE,CONDITION,
-                                                               QUALIFIER,PRIOR_WORK,EMPLOYER,DUTY,DUTY_NOUN,ALTERNATIVE,ONE_OF,PAIR_CHOICE,OPEN_CHOICE,OR_JOIN,OR_OPTION_JOIN,AND_JOIN,CONJUNCTION,BENIGN_NEGATION,SCOPED_SUFFIX,NEGATION,CLAUSE_SPLIT,BULLET,CONTINUATION,PRINT_EDGE)]])
         aliases = sorted(taxonomy.aliases, key=lambda a: (-len(a), a))
         self.pattern = re.compile(r"(?<!\w)(?:" + "|".join(
             r"[\s\-‐‑–—]+".join(map(re.escape, re.split(r"[\s\-‐‑–—]+", a)))
@@ -567,6 +547,38 @@ class ContextRuleProvider:
         options = self.flex_aliases.get(self._normalize_alias(raw), set())
         return next(iter(options)) if len(options) == 1 else None
 
+    def find_skills(self, text):
+        for match in self.pattern.finditer(text):
+            skill = self._skill_key(match)
+            if skill is not None:
+                yield skill, match
+
+
+class ContextRuleProvider(SkillAliasMatcher):
+    provider_id = "context-rubric"
+    model_version = "context-rules-v9"
+    prompt_version = "typed-context-v1"
+    mode = "offline_context_rules"
+
+    def __init__(self, rubric: RoleRubric, taxonomy: Taxonomy = STAGE2_TAXONOMY,
+                 categories: dict[str, str] | None = None):
+        super().__init__(taxonomy)
+        self.rubric = rubric
+        self.categories = dict(CATEGORIES if categories is None else categories)
+        self.role_patterns = {
+            r.role: (
+                [(phrase, _literal_pattern(phrase)) for phrase in r.responsibility_phrases],
+                [(str(i), tuple(_signal_pattern(terms) for terms in
+                                (sig.action_terms, sig.object_terms, sig.context_terms) if terms),
+                  sig.max_span_tokens, sig.max_action_object_tokens,
+                  _signal_pattern(sig.excluded_terms) if sig.excluded_terms else None,
+                  sig.context_scope) for i, sig in enumerate(r.responsibility_signals)]
+            ) for r in rubric.roles
+        }
+        self.config_fingerprint = digest([rubric.fingerprint, taxonomy.fingerprint, self.categories,
+                                          self.model_version, self.prompt_version, HEADINGS,
+                                          [p.pattern for p in (NEGATIVE,PREFERRED,REQUIRED,MINIMUM,CANDIDATE,CONDITION,
+                                                               QUALIFIER,PRIOR_WORK,EMPLOYER,DUTY,DUTY_NOUN,ALTERNATIVE,ONE_OF,PAIR_CHOICE,OPEN_CHOICE,OR_JOIN,OR_OPTION_JOIN,AND_JOIN,CONJUNCTION,BENIGN_NEGATION,SCOPED_SUFFIX,NEGATION,CLAUSE_SPLIT,BULLET,CONTINUATION,PRINT_EDGE)]])
     def _continues_term(self, left, right):
         # A known multi-token term split by PDF layout is stronger evidence
         # of continuation than indentation alone. Do not join whole sections.

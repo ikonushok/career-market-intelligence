@@ -13,9 +13,10 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from career_market_intelligence.domain.models import DocumentProvenance, digest, utc_now
+from career_market_intelligence.extraction.context import SkillAliasMatcher
 from career_market_intelligence.extraction.providers import STAGE2_TAXONOMY
 from career_market_intelligence.profile.models import (
-    ProfileDocument, ProfileEvidence, ProfileManifest, ProfileSnapshot,
+    ProfileDocument, ProfileEvidence, ProfileEvidenceInput, ProfileManifest, ProfileSnapshot,
 )
 from career_market_intelligence.sources.adapters import SourceError
 from career_market_intelligence.sources.pdf import repeated_boundaries
@@ -154,6 +155,54 @@ def _select_evidence(profile_id, manifest, documents):
     return result
 
 
+_EXCLUDE_CLAIM = re.compile(
+    r"\b(?:no|not|never|without|goal|currently learning|want to|не|нет|без|никогда|планирую|хочу|изучаю|цель|требования)\b",
+    re.I,
+)
+
+
+# Resume verbs often differ from vacancy labels. Restrict mappings to known IDs.
+_RESUME_PHRASES = {
+    "team_leadership": r"\b(?:руковожу|руководил[аи]?|управляю|управлял[аи]?|возглавил[аи]?) команд\w*|\bled (?:a |the )?team\b",
+    "hiring": r"\b(?:собеседовани\w*|нанимал[аи]?|проводил[аи]? интервью с кандидатами|interviewed candidates)\b",
+    "mentoring": r"\b(?:наставничеств\w*|менторил[аи]?|обучени[ея] (?:сотрудников|коллег|разработчиков)|mentored)\b",
+    "experimentation": r"\b(?:провер\w* гипотез\w*|эксперимент\w*|a/b[- ]тест\w*|experiments?)\b",
+    "model_evaluation": r"\b(?:метрик\w* качества|оценк\w* качества (?:модел\w*|рекомендаци\w*)|model metrics)\b",
+    "system_integration": r"\bинтеграци\w* (?:с (?:сайт\w*|систем\w*|сервис\w*)|в (?:прикладн\w* )?продукт\w*)",
+    "system_design": r"\b(?:формиру\w*|спроектировал[аи]?) (?:техническую )?архитектур\w*",
+}
+_EXPERIENCE_PATTERNS = {key: re.compile(value, re.I) for key, value in _RESUME_PHRASES.items()}
+
+
+def _resume_claims(document, taxonomy):
+    """Suggest one cited claim per skill. Never infer proficiency or verification."""
+    matcher = SkillAliasMatcher(taxonomy)
+    known = set(taxonomy.aliases.values())
+    selected = {}
+    for line in re.finditer(r"[^\r\n]+", document.text):
+        text = line.group()
+        if (_EXCLUDE_CLAIM.search(text) or re.search(r"https?://|@|www\.", text, re.I)
+                or re.match(r"\s*(?:[•–-]\s*)?(информационные технологии,|системная интеграция, автоматизация)", text, re.I)):
+            continue
+        hits = [(key, pattern.search(text)) for key, pattern in _EXPERIENCE_PATTERNS.items() if key in known]
+        hits.extend(matcher.find_skills(text))
+        for skill, match in hits:
+            if not match or skill in selected:
+                continue
+            if skill == "monitoring" and not re.search(
+                    r"\b(?:мониторинг\w*\s+(?:модел\w*|метрик\w*|сервис\w*|систем\w*|инфраструктур\w*|приложени\w*)"
+                    r"|(?:model|service|production|infrastructure|application) monitoring|prometheus|grafana)\b", text, re.I):
+                continue
+            left = max(0, match.start() - 150)
+            right = min(len(text), match.end() + 150)
+            if right - left > 500:
+                continue
+            selected[skill] = ProfileEvidenceInput(
+                document_id=document.document_id, skill_id=skill, excerpt=text[left:right],
+                start=line.start() + left, verification_status="claim")
+    return list(selected.values())
+
+
 class ProfileRepository:
     def __init__(self, root: Path, profile_id: str):
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}",profile_id):
@@ -201,15 +250,25 @@ class ProfileRepository:
             raise SourceError("profile_identity_mismatch")
         return snap
 
-    def import_profile(self, path: Path, *, confirmed=False, taxonomy=STAGE2_TAXONOMY) -> tuple[ProfileSnapshot,bool]:
+    def import_profile(self, path: Path, *, confirmed=False, taxonomy=STAGE2_TAXONOMY,
+                       resume_date=None) -> tuple[ProfileSnapshot,bool]:
         if not confirmed:
             raise SourceError("profile_authorization_required")
-        manifest=load_manifest(path)
+        if resume_date is None:
+            manifest = load_manifest(path)
+        else:
+            manifest = ProfileManifest(
+                taxonomy_version=taxonomy.version, taxonomy_fingerprint=taxonomy.fingerprint,
+                documents=[dict(document_id="resume", asset_type="resume", path=path.name,
+                                source_ref="local-resume", captured_at=resume_date.isoformat()+"T00:00:00Z")])
+
         if (manifest.taxonomy_version != taxonomy.version or
                 manifest.taxonomy_fingerprint != taxonomy.fingerprint or
                 any(e.skill_id not in set(taxonomy.aliases.values()) for e in manifest.evidence)):
             raise SourceError("profile_taxonomy_mismatch_or_unknown_skill")
         docs=load_documents(manifest,path.parent)
+        if resume_date is not None:
+            manifest.evidence = _resume_claims(docs[0], taxonomy)
         # Reject invalid evidence before creating any private database.
         _select_evidence(self.profile_id,manifest,docs)
         with closing(self._open_write()) as conn, conn:

@@ -20,8 +20,8 @@ from career_market_intelligence.extraction.constraints import duration_months
 from career_market_intelligence.profile.models import AssetType, GapResult, MatchResult, ProfileSnapshot, PreferenceConstraint
 from career_market_intelligence.sources.adapters import SourceError
 
-RUBRIC_VERSION = "profile-match-v4"
-INDEX_VERSION = "local-bm25-v1"
+RUBRIC_VERSION = "profile-match-v5"
+INDEX_VERSION = "local-bm25-v2"
 SUFFICIENT = {"user-confirmed", "independently-verified"}
 
 
@@ -378,12 +378,49 @@ def _must_haves(profile, evidence, target_asset, as_of, index):
     return must,unknown,preferred
 
 
+def _unresolved_experience(text, evidence):
+    """Flag explicit duration clauses not covered by a required decision."""
+    from career_market_intelligence.extraction.constraints import DURATION
+    for line in re.finditer(r"[^\r\n]+", text):
+        value = line.group()
+        if not re.search(r"\b(?:опыт\w*|experience)\b", value, re.I):
+            continue
+        if re.search(r"не требуется|не обязател|без опыта|будет плюсом|preferred|nice to have|условия\s+опыт", value, re.I):
+            continue
+        for match in DURATION.finditer(value):
+            if not (match["minimum"] or match["plus"]):
+                continue
+            start = line.start() + match.start()
+            end = line.start() + match.end()
+            if any(e.context and e.context.qualifier and e.context.qualifier.start <= start
+                   and e.context.qualifier.end >= end and e.requirement_level == "required"
+                   and e.polarity == "positive" for e in evidence):
+                continue
+            yield {"reason":"unresolved_experience", "requirement_level":"unknown",
+                   "requirement_span":{"start":max(line.start(), start-160), "end":min(line.end(), end+140)}}
+            break
+
+
+def _overlap(must, preferred, terms):
+    # Rank by explicit independent skills only. An OR is not a list of mandatory skills.
+    required = {a["skill_id"] for g in must if g["kind"] == "skill" for a in g["alternatives"]}
+    optional = {a["skill_id"] for a in preferred} - required
+    shared = required & terms
+    # F0.5 with vacancy skills as retrieved items emphasizes the fraction of
+    # requirements mentioned in the profile. It never satisfies a must-have.
+    return {"mentioned_required":sorted(shared), "check_required":sorted(required - terms),
+            "mentioned_preferred":sorted(optional & terms),
+            "topical_overlap":5 * len(shared) / max(1, 4 * len(required) + len(terms))}
+
+
 def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id, *,
-                    target_asset: AssetType, as_of: date) -> dict:
+                    target_asset: AssetType, as_of: date, project_matcher=None) -> dict:
     _check_taxonomy(profile,report)
-    proof_terms=sorted({e.skill_id for e in profile.evidence if e.verification_status in SUFFICIENT
-                        and e.assertion=="positive" and e.captured_at.date()<=as_of
-                        and (e.valid_until is None or as_of<=e.valid_until)})
+    active = [e for e in profile.evidence if e.captured_at.date() <= as_of
+              and (e.valid_until is None or as_of <= e.valid_until)]
+    terms = ({e.skill_id for e in active if e.assertion == "positive"}
+             - {e.skill_id for e in active if e.assertion == "negative"})
+    proof_terms = sorted(terms)
     # A private, ephemeral query against an ephemeral market index; no market cache mutation.
     scores=bm25_scores({cid:v.payload.description for cid,(v,_) in vacancies.items()}," ".join(proof_terms))
     matches=[]
@@ -401,6 +438,10 @@ def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id,
                                for e in evidence_by_id[cid])
         if not has_requirements:
             unknown.append({"reason":"no_candidate_requirements_extracted","requirement_level":"unknown"})
+        elif not must:
+            unknown.append({"reason":"no_unconditional_must_have","requirement_level":"unknown"})
+        if report.get("mode") == "offline_bundle":
+            unknown.extend(_unresolved_experience(v.payload.description, evidence_by_id[cid]))
         must_unknown=any(x["status"]=="unknown" for x in must) or any(x.get("requirement_level")!="preferred" for x in unknown)
         if hard_fail:
             disposition="excluded_hard_constraint"
@@ -417,23 +458,93 @@ def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id,
                         "hard_constraint_results":hard,"preference_matches":soft,"must_have_evidence":must,
                         "unknowns":unknown,"preferred_skill_evidence":preferred,
                         "lexical_score":scores[cid],
-                        "rank_rationale":{"covered_must_have_groups":sum(x["status"]=="covered" for x in must),
+                        "rank_rationale":{**_overlap(must, preferred, terms),
+                                          "covered_must_have_groups":sum(x["status"]=="covered" for x in must),
                                           "total_must_have_groups":len(must),
                                           "soft_matches":sum(x["status"]=="pass" for x in soft),
                                           "unknown_hard":hard_unknown}})
+    metadata = {}
+    if project_matcher is not None:
+        from .semantic import VERSION
+        if report.get("mode") == "offline_bundle" and report["model_version"] != project_matcher.encoder.identity:
+            raise SourceError("semantic_bundle_mismatch")
+        compared = project_matcher.compare(profile, vacancies, as_of)
+        documents = {doc.document_id: doc.text for doc in profile.documents}
+        for row in matches:
+            cid = row["canonical_id"]
+            row["project_match"] = compared[cid]
+            for pair in compared[cid]["pairs"]:
+                for key, text in (("project", documents[pair["document_id"]]),
+                                  ("duty", vacancies[cid][0].payload.description)):
+                    span = pair[key]
+                    if text[span["start"]:span["end"]] != span["quote"]:
+                        raise SourceError("project_citation_mismatch")
+        metadata = {"semantic_version": VERSION, "semantic_bundle": project_matcher.encoder.identity,
+                    "rubric_version": "profile-match-v6"}
     order={"eligible_for_review":0,"review_unknown":1,"confirmed_must_have_gap":2,
            "excluded_unknown_policy":3,"excluded_hard_constraint":4}
     matches.sort(key=lambda x:(order[x["disposition"]], -x["rank_rationale"]["covered_must_have_groups"],
-                              -x["rank_rationale"]["soft_matches"],-x["lexical_score"],x["canonical_id"]))
+                              -x["rank_rationale"]["soft_matches"],
+                              -(x["rank_rationale"]["topical_overlap"] + x.get("project_match", {}).get("bonus", 0)),
+                              -len(x["rank_rationale"]["mentioned_preferred"]),
+                              -x["lexical_score"],x["canonical_id"]))
     return {**_header(profile,report,as_of),"target_asset":target_asset,
-            "index_version":INDEX_VERSION,"market_index_fingerprint":digest([INDEX_VERSION,
+            **metadata, "index_version":INDEX_VERSION,"market_index_fingerprint":digest([INDEX_VERSION,
                 sorted((cid,v.version,v.content_hash) for cid,(v,_) in vacancies.items())]),
-            "ranking_notice":"Lexical score is not a probability of an offer; exclusions remain visible.",
+            "ranking_notice":"Declared skills affect retrieval only. Similarity does not verify experience or predict an offer.",
             "matches":[MatchResult.model_validate(x).model_dump(mode="json",exclude_none=True) for x in matches]}
 
 
-def profile_report(profile, report, vacancies, evidence, *, target_asset, as_of):
+def _resume_actions(row):
+    """Only propose edits backed by evidence, not by an inferred deficiency."""
+    if row["disposition"].startswith("excluded_"):
+        return ["Сначала проверьте жёсткие ограничения. Адаптацию резюме пока отложите."]
+    groups = row["must_have_evidence"]
+    actions = []
+    for pair in row.get("project_match", {}).get("pairs", []):
+        actions.append("Сопоставьте задачу «" + ", ".join(pair["topics"]) +
+                       "» с примером из проекта. Укажите свою роль, способ проверки и фактический результат.")
+    skills = defaultdict(set)
+    for group in groups:
+        if group["kind"] != "skill":
+            continue
+        for decision in group["alternatives"]:
+            status = decision["status"]
+            if status == "unknown" and decision.get("other_evidence_refs"):
+                status = "scope"
+            skills[status].add(decision["skill_id"])
+    if not groups:
+        actions.append("Сверьте обязательные требования с оригиналом вакансии. Модель не выделила ни одного.")
+    if row["experience_review"]:
+        actions.append("Проверьте требуемый стаж по цитате и укажите фактические сроки работы.")
+    for status, action in (
+        ("confirmed_gap", "Учтите подтверждённый пробел и не заявляйте этот опыт"),
+        ("underrepresented", "Перенесите подтверждённый пример из другого документа"),
+        ("scope", "Уточните применимость опыта, уровень или стаж"),
+        ("insufficient_evidence", "Подкрепите упоминание примером проекта, своей ролью и результатом"),
+        ("unknown", "Проверьте, есть ли у вас такой опыт, прежде чем добавлять его в резюме"),
+        ("confirmed", "Сохраните в первом блоке релевантные подтверждённые примеры"),
+    ):
+        if skills[status]:
+            actions.append(action + " — " + ", ".join(sorted(skills[status])) + ".")
+    if any(g["kind"] != "skill" for g in groups) or any(
+            x.get("reason") in ("alternative_scope_unresolved", "condition_not_resolved",
+                                "expression_scope_unresolved") for x in row["unknowns"]):
+        actions.append("Сверьте условия и альтернативы в исходном описании.")
+    return actions
+
+
+def profile_report(profile, report, vacancies, evidence, *, target_asset, as_of, project_matcher=None):
     options = dict(target_asset=target_asset, as_of=as_of)
     gaps = gap_analysis(profile, report, **options)
-    return {**gaps, **match_vacancies(profile, report, vacancies, evidence, **options),
-            **_plan_from_gaps(gaps)}
+    result = match_vacancies(profile, report, vacancies, evidence, project_matcher=project_matcher, **options)
+    result["target_role"] = report["query"].get("role")
+    for row in result["matches"]:
+        v = vacancies[row["canonical_id"]][0].payload
+        row["company"] = v.company
+        row["work_format"] = v.work_format
+        row["experience_review"] = [
+            v.description[x["requirement_span"]["start"]:x["requirement_span"]["end"]]
+            for x in row["unknowns"] if x.get("reason") == "unresolved_experience"]
+        row["resume_actions"] = _resume_actions(row)
+    return {**gaps, **result, **_plan_from_gaps(gaps)}

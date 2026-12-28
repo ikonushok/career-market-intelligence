@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
-from datetime import date
+from datetime import date, datetime
 from contextlib import closing
 from pathlib import Path
 
@@ -263,6 +263,67 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceError,"market_frequency_invariant"):
             load_market_report(db,run["run_id"])
 
+    def test_direct_resume_claims_are_unverified_idempotent_and_dated(self):
+        path = self.root / "resume.txt"
+        path.write_text(RESUME + "\nРуковожу командой. Python.\nМониторинг территории."
+                        "\nНе работал с LLM.\nhttps://example.org/pytorch")
+        with self.assertRaisesRegex(SourceError, "authorization"):
+            self.repo.import_profile(path, resume_date=AS_OF)
+        snap, changed = self.repo.import_profile(path, confirmed=True, resume_date=AS_OF)
+        self.assertTrue(changed)
+        self.assertFalse(self.repo.import_profile(path, confirmed=True, resume_date=AS_OF)[1])
+        self.assertCountEqual([e.skill_id for e in snap.evidence], ["python", "sql", "team_leadership"])
+        for e in snap.evidence:
+            self.assertEqual(e.verification_status, "claim")
+            self.assertIsNone(e.experience_years)
+            self.assertEqual(snap.documents[0].text[e.start:e.end], e.excerpt)
+        db,run = self.market()
+        report,vs,ev = load_market_report(db,run["run_id"])
+        def match(day):
+            result = match_vacancies(snap,report,vs,ev,target_asset="resume",as_of=day)
+            return {vs[m["canonical_id"]][0].source_id:m for m in result["matches"]}
+        rows = match(AS_OF)
+        self.assertGreater(rows["good"]["lexical_score"], 0)
+        self.assertEqual(rows["good"]["rank_rationale"]["mentioned_required"], ["python"])
+        self.assertEqual(rows["good"]["rank_rationale"]["covered_must_have_groups"], 0)
+        self.assertEqual(rows["good"]["disposition"], "review_unknown")
+        self.assertEqual(rows["gap"]["rank_rationale"]["mentioned_required"], [])
+        self.assertTrue(all(not m["lexical_score"] and not m["rank_rationale"]["topical_overlap"]
+                            for m in match(date(2020,1,1)).values()))
+
+    def test_bundle_preferred_only_and_unmapped_duration_require_review(self):
+        from career_market_intelligence.profile.matching import profile_report
+        from career_market_intelligence.interfaces.report import render_profile
+        snap,_ = self.import_profile()
+        db,run = self.market()
+        report,vs,ev = load_market_report(db,run["run_id"])
+        report["mode"] = "offline_bundle"
+        cid = next(k for k,(v,_) in vs.items() if v.source_id=="hard")
+        v = vs[cid][0]
+        v.payload.description += "\nОпыт разработки на C/C++ от 5 лет <script>."
+        ev[cid][0].requirement_level = "preferred"
+        data = profile_report(snap,report,vs,ev,target_asset="resume",as_of=AS_OF)
+        row = next(m for m in data["matches"] if m["canonical_id"]==cid)
+        self.assertEqual(row["disposition"], "review_unknown")
+        self.assertIn("no_unconditional_must_have", {x["reason"] for x in row["unknowns"]})
+        self.assertIn("C/C++ от 5 лет", row["experience_review"][0])
+        self.assertTrue(row["resume_actions"])
+        row["source_url"] = "javascript:alert(1)"
+        html = render_profile(data, "html")
+        self.assertNotIn('href="javascript:', html)
+        self.assertNotIn('<script>', html)
+        self.assertIn('&lt;script&gt;', html)
+
+    def test_declared_skill_overlap_discounts_unrelated_requirements(self):
+        from career_market_intelligence.profile.matching import _overlap
+        def group(skill):
+            return dict(kind="skill", alternatives=[dict(skill_id=skill)])
+        small = _overlap([group("python")], [], {"python"})
+        large = _overlap([group("python"),group("sql")], [], {"python"})
+        self.assertGreater(small["topical_overlap"], large["topical_overlap"])
+        self.assertEqual(large["check_required"], ["sql"])
+        self.assertEqual(_overlap([], [], set())["topical_overlap"], 0)
+
     def test_bm25_and_cli(self):
         scores=bm25_scores({"a":"Python systems Python","b":"commercial sales"},"Python")
         self.assertGreater(scores["a"],scores["b"])
@@ -302,3 +363,102 @@ class ProfileTests(unittest.TestCase):
         snap,_=self.import_profile()
         self.assertEqual(competence_status(snap,'sql',target_asset='resume',as_of=AS_OF,qualifier='3 years')['status'],'unknown')
         self.assertEqual(competence_status(snap,'sql',target_asset='resume',as_of=AS_OF,qualifier='5 years')['status'],'confirmed_gap')
+
+
+class SemanticProfileTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        from career_market_intelligence.profile.semantic import ProjectMatcher
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("local-inference extra not installed")
+        self.calls = []
+
+        def vectors(texts, paired=False):
+            self.calls.append((paired, texts))
+            if paired:
+                return np.array([0.85 if "sales" in x else 0.30 for x, _ in texts])
+            return np.tile([0.7, 0.7], (len(texts), 1))
+
+        self.matcher = ProjectMatcher(SimpleNamespace(identity="demo", vectors=vectors))
+        self.doc = SimpleNamespace(asset_type="resume", document_id="project",
+                                   captured_at=datetime(2026,1,1),
+                                   text="- Developed forecasting models for logistics.\n"
+                                        "- Developed forecasting models for sales.")
+        self.profile = SimpleNamespace(documents=[self.doc])
+
+    def records(self, text):
+        from types import SimpleNamespace
+        payload = SimpleNamespace(description=text, title="Forecasting engineer", document=None)
+        return {"a": (SimpleNamespace(payload=payload), None)}
+
+    def test_joint_reranking_cache_and_exact_spans(self):
+        text = "Responsibilities: Develop forecasting models for passenger demand."
+        records = self.records(text)
+        result = self.matcher.compare(self.profile, records, AS_OF)
+        self.assertEqual(self.matcher.compare(self.profile, records, AS_OF), result)
+        self.assertEqual([x[0] for x in self.calls], [False, True])
+        pair, = result["a"]["pairs"]
+        self.assertIn("sales", pair["project"]["quote"])
+        for src, name in [(text, "duty"), (self.doc.text, "project")]:
+            span = pair[name]
+            self.assertEqual(src[span["start"]:span["end"]], span["quote"])
+        self.assertTrue(0 < result["a"]["bonus"] <= 0.35)
+
+    def test_pdf_search_query_never_becomes_a_duty(self):
+        for text in ("query=%28NAME%3A%28Forecasting+OR+NLP%29",
+                     "search_field=forecasting+sales+experience",
+                     "%D0%BC%D0%B0+forecasting+models"):
+            records = self.records("Responsibilities: " + text)
+            self.assertEqual(self.matcher.compare(self.profile, records, AS_OF)["a"]["status"], "no_duty")
+        self.assertFalse(self.calls)
+
+    def test_no_title_requirement_or_future_document_boost(self):
+        for text in ["Requirements: Experience with forecasting models.",
+                     "Responsibilities: Maintain corporate networks and servers.",
+                     "Responsibilities: Do not perform demand forecasting."]:
+            row = self.matcher.compare(self.profile, self.records(text), AS_OF)["a"]
+            self.assertEqual(row["bonus"], 0)
+        records = self.records("Responsibilities: Develop demand forecasting systems.")
+        self.assertEqual(self.matcher.compare(self.profile, records, date(2020,1,1))["a"]["status"],
+                         "no_project")
+        self.doc.text = "Skills: Forecasting and recommendations.\n- Never developed forecasting models."
+        self.assertFalse(self.matcher.compare(self.profile, records, AS_OF)["a"]["pairs"])
+
+    def test_semantic_cannot_override_hard_constraints_or_change_proof(self):
+        from career_market_intelligence.profile.matching import profile_report
+        from career_market_intelligence.interfaces.report import render_profile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"resume.txt").write_text("Developed forecasting models for sales <script>.\nPython")
+            snap,_ = ProfileRepository(root/"profiles","candidate").import_profile(
+                root/"resume.txt", confirmed=True, resume_date=AS_OF)
+            from career_market_intelligence.profile.models import PreferenceConstraint
+            snap.preferences.hard_constraints.append(PreferenceConstraint(field="work_format",allowed=["remote"]))
+            path = root/"market.json"
+            path.write_text(json.dumps([dict(source_id=str(i),title="Example",work_format=fmt,
+                description="Responsibilities: lead the AI engineering team. "+duty+"\nRequirements: Python required.")
+                for i,(fmt,duty) in enumerate([("office","Develop demand forecasting models."),
+                                               ("remote","Maintain company servers and applications."),
+                                               ("remote","Develop demand forecasting models.")])]))
+            repo = Repository(root/"test.sqlite3")
+            run = ingest(JSONFileAdapter(path,"synthetic"),repo)
+            provider = ContextRuleProvider(RoleRubric.load(ROOT/"examples/roles.json"))
+            analysis = analyze_snapshot(repo,run.run_id,provider,STAGE2_TAXONOMY,target_role=AI)
+            args = load_market_report(repo.db,analysis["run_id"])
+            before = repo.db.read_bytes()
+            normal = profile_report(snap,*args,target_asset="resume",as_of=AS_OF)
+            semantic = profile_report(snap,*args,target_asset="resume",as_of=AS_OF,project_matcher=self.matcher)
+            self.assertEqual(repo.db.read_bytes(), before)
+            self.assertEqual(normal["gap_results"], semantic["gap_results"])
+            self.assertEqual([args[1][r["canonical_id"]][0].source_id for r in semantic["matches"]], ["2","1","0"])
+            self.assertEqual(semantic["matches"][-1]["disposition"], "excluded_hard_constraint")
+            self.assertEqual(semantic["matches"][0]["disposition"], "review_unknown")
+            html = render_profile(semantic,"html")
+            self.assertIn("&lt;script&gt;",html)
+            self.assertNotIn("<script>",html)
+            self.assertNotIn("project_match",normal["matches"][0])
+            args[0].update(mode="offline_bundle",model_version="different")
+            with self.assertRaisesRegex(SourceError,"semantic_bundle_mismatch"):
+                profile_report(snap,*args,target_asset="resume",as_of=AS_OF,project_matcher=self.matcher)

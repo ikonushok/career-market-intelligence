@@ -16,7 +16,7 @@ def rope(x, c, sin):
     a, b = np.split(x, 2, axis=-1)
     return np.concatenate((a * c - b * sin, b * c + a * sin), axis=-1)
 
-def encode(ids, w, conf):
+def hidden_states(ids, w, conf):
     b = len(ids)
     n = max(map(len, ids))
     lengths = np.array(list(map(len, ids)))
@@ -46,6 +46,12 @@ def encode(ids, w, conf):
         y, g = np.split(h @ w[p + 'mlp.Wi.weight'].T, 2, axis=-1)
         x += gelu(y) * g @ w[p + 'mlp.Wo.weight'].T
     h = norm(x, w['final_norm.weight'])
+    return h, mask
+
+
+def encode(ids, w, conf):
+    h, mask = hidden_states(ids, w, conf)
+    lengths = mask.sum(axis=1)
     return (h * mask[:, :, None]).sum(axis=1) / lengths[:, None].astype(np.float32)
 
 def embed(rows, tok, w, conf):

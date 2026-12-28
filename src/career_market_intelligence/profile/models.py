@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
-from career_market_intelligence.domain.models import Contract, DocumentProvenance, NonBlank, digest
+from career_market_intelligence.domain.models import Contract, DocumentProvenance, NonBlank, TextEvidence, digest
 
 AssetType = Literal["resume", "linkedin", "github", "user-confirmed", "portfolio", "practice"]
 Verification = Literal["claim", "user-confirmed", "independently-verified"]
@@ -222,13 +222,35 @@ class MustHaveGroup(Contract):
 
 
 class RankRationale(Contract):
+    mentioned_required: list[str]
+    check_required: list[str]
+    mentioned_preferred: list[str]
+    topical_overlap: float = Field(ge=0, le=1)
+
     covered_must_have_groups: int = Field(ge=0)
     total_must_have_groups: int = Field(ge=0)
     soft_matches: int = Field(ge=0)
     unknown_hard: bool
 
 
+class ProjectPair(Contract):
+    document_id: NonBlank
+    project: TextEvidence
+    duty: TextEvidence
+    topics: list[NonBlank] = Field(min_length=1)
+    retrieval: float = Field(allow_inf_nan=False)
+    joint: float = Field(allow_inf_nan=False)
+    contribution: float = Field(ge=0, le=1)
+
+
+class ProjectComparison(Contract):
+    status: Literal["related_task", "no_project", "no_duty", "no_shared_task"]
+    bonus: float = Field(ge=0, le=0.35)
+    pairs: list[ProjectPair] = Field(max_length=2)
+
+
 class MatchResult(Contract):
+    project_match: ProjectComparison | None = None
     canonical_id: NonBlank
     vacancy_version: int = Field(ge=1)
     title: NonBlank

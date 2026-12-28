@@ -115,7 +115,9 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--profile-store", type=Path, default=Path("data/profile"))
     profile_import = commands.add_parser("profile-import", help="explicit local private profile import")
     profile_options(profile_import)
-    profile_import.add_argument("manifest", type=Path)
+    profile_import.add_argument("manifest", type=Path, help="profile manifest or resume with --resume-date")
+    profile_import.add_argument("--resume-date", type=date.fromisoformat,
+                                help="read one resume directly as unverified claims captured on YYYY-MM-DD")
     profile_import.add_argument("--confirm-authorized", required=True, action="store_true")
     profile_import.add_argument("--context-taxonomy", type=Path)
     profile_show = commands.add_parser("profile-show", help="read private evidence (explicit confirmation)")
@@ -136,6 +138,9 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--confirm-private-output",required=True,action="store_true")
         if name in ("profile-gap","profile-plan"):
             command.add_argument("--scope",help="explicit target applicability scope")
+        if name in ("profile-match", "profile-report"):
+            command.add_argument("--semantic-bundle", type=Path,
+                                 help="opt in to local project-to-duty ranking with a trusted model bundle")
         if name=="profile-report":
             command.add_argument("--format",choices=("json","markdown","html"),default="json")
     for name in ("market-search", "market-skills", "compare-roles"):
@@ -181,7 +186,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.command=="profile-import":
                 taxonomy=(ContextVocabulary.load(args.context_taxonomy).taxonomy()
                           if args.context_taxonomy else STAGE2_TAXONOMY)
-                snap,changed=profiles.import_profile(args.manifest,confirmed=args.confirm_authorized,taxonomy=taxonomy)
+                snap,changed=profiles.import_profile(args.manifest,confirmed=args.confirm_authorized,taxonomy=taxonomy,
+                                                     resume_date=args.resume_date)
                 print(json.dumps({"profile_version":snap.version,"changed":changed,
                                   "document_count":len(snap.documents),"evidence_count":len(snap.evidence),
                                   "content_hash":snap.content_hash,"scope":"private"},indent=2))
@@ -195,16 +201,22 @@ def main(argv: list[str] | None = None) -> int:
                 report=snap.model_dump(mode="json",exclude={"documents":{"__all__":{"text"}}})
             else:
                 market,vacancies,evidence=load_market_report(args.db,args.extraction_run_id)
+                matcher = None
+                if getattr(args, "semantic_bundle", None):
+                    from career_market_intelligence.profile.semantic import LocalEncoder, ProjectMatcher
+                    matcher = ProjectMatcher(LocalEncoder(args.semantic_bundle))
                 if args.command=="profile-gap":
                     report=gap_analysis(snap,market,target_asset=args.target_asset,as_of=args.as_of,scope=args.scope)
                 elif args.command=="profile-plan":
                     report=learning_plan(snap,market,target_asset=args.target_asset,as_of=args.as_of,scope=args.scope)
                 elif args.command=="profile-report":
-                    report=profile_report(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of)
+                    report=profile_report(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of,
+                                            project_matcher=matcher)
                     print(render_profile(report,args.format))
                     return 0
                 else:
-                    report=match_vacancies(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of)
+                    report=match_vacancies(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of,
+                                            project_matcher=matcher)
             print(json.dumps(report,ensure_ascii=False,indent=2))
             return 0
         if args.command == "collection":
