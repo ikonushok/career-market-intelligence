@@ -386,7 +386,8 @@ finalize.finalize(Path(sys.argv[1]), Path(sys.argv[2]), 3, True)
 
         def rendered(raw, *, registry):
             parsed = read_pdf(raw, registry=registry)
-            first = (f"01.01.2026, 12:00{header}\n   Опубликована 01.01.2026\n"
+            first = ("01.01.2026,Вакансия Инженер в Казани, работа в компании\n"
+                     "12:00    Альфа,\n    филиал\n   Опубликована 01.01.2026\n"
                      f"Где работать   Казань   ·   улица Примерная\n  Условия   {conditions}\n"
                      + parsed.pages[0])
             return PDFText("synthetic", 1, (first,), plain_characters=123, pdf_title=header)
@@ -470,6 +471,68 @@ finalize.finalize(Path(sys.argv[1]), Path(sys.argv[2]), 3, True)
         mismatch = extract("Несвязанный заголовок")
         self.assertIsNone(mismatch["company"])
         self.assertEqual(mismatch["registry"]["title"], "Инженер")
+
+    def test_multiline_hh_header_preserves_metadata(self):
+        from career_market_intelligence.sources.pdf_reader import PDFText
+        from career_market_intelligence.sources.hh_metadata import hh_metadata
+
+        start = "Вакансия Инженер в Казани, работа в компании"
+        company = "Научно-технический центр Северного региона"
+        title = f"{start} {company}"
+        conditions = "Опыт 3–6 лет   ·   Трудовой договор   ·   Работа на месте работодателя"
+        body = ("\n\nОпубликована 01.01.2026\nГде работать   Казань   ·   улица Примерная\n"
+                f"График   Полная занятость\nУсловия   {conditions}\nТребования")
+        headers = (
+            f"01.01.2026, 9:05{title}",
+            f"01.01.2026,{start} Научно-\n19:55   технический центр Северного региона",
+            f"01.01.2026,{start} Научно-\n19:55   технический центр\n  Северного региона",
+            f"01.01.2026, 19:55{start}\n  Научно-\n  технический центр\n  Северного региона",
+            f"01.01.2026,{start} Научно-технический\n19:55   центр\nСеверного\nрегиона",
+        )
+        for header in headers:
+            with self.subTest(header=header):
+                actual = hh_metadata(PDFText("test", 1, (header + body,),
+                                             plain_characters=123, pdf_title=title), "Инженер")
+                self.assertEqual(actual, {"company": company, "region": "Казань",
+                                          "experience": "Опыт 3–6 лет",
+                                          "work_format": "Работа на месте работодателя",
+                                          "registry": {"title": title, "characters": 123,
+                                                       "work_conditions": conditions}})
+
+    def test_multiline_hh_header_rejects_incomplete_or_conflicting_evidence(self):
+        from career_market_intelligence.sources.pdf_reader import PDFText
+        from career_market_intelligence.sources.hh_metadata import hh_metadata
+
+        start = "Вакансия Инженер в Казани, работа в компании Научный"
+        title = start + " центр Северного региона"
+        prefix = f"01.01.2026,{start}\n19:55   центр"
+        header = prefix + "\n  Северного региона"
+        cases = (
+            (header, None),  # No independent title evidence.
+            (header, start + " центр"),  # PDF title itself is truncated.
+            (prefix, title),  # Missing last printed fragment.
+            (header, start + " центр Южного региона"),
+            (start, title),  # A single printed line contradicts the PDF title.
+            (prefix + "\n\nСеверного региона", title),  # Not contiguous.
+            (prefix + "\nТребования\nСеверного региона", title),
+            (prefix + "\nТребования", start + " центр Требования"),
+            ("Описание вакансии\n" + header, title),
+            (prefix + "\nлишняя строка\nСеверного региона", title),
+            (start + "\n" + "\n".join(["часть"] * 8), start + " часть" * 8),
+            (prefix + "\n" + " " * 1600 + "Северного региона", title),
+            (prefix + "\n" + " " * 1600 + "Северного региона", start + " центр"),
+            (start + " " + "А" * 500, start + " " + "А" * 500),
+        )
+        for printed, evidence in cases:
+            with self.subTest(printed=printed[:160], evidence=evidence):
+                fields = hh_metadata(PDFText("test", 1, (printed,), pdf_title=evidence), "Инженер")
+                self.assertIsNone(fields["company"])
+                self.assertEqual(fields["registry"]["title"], "Инженер")
+
+        fields = hh_metadata(PDFText("test", 2, (prefix, "Северного региона"),
+                                     pdf_title=title), "Инженер")
+        self.assertIsNone(fields["company"])
+        self.assertEqual(fields["registry"]["title"], "Инженер")
 
     def test_plain_count_does_not_change_layout(self):
         from career_market_intelligence.sources.pdf_reader import read_pdf
