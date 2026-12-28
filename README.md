@@ -2,6 +2,16 @@
 
 ![Найдите подходящие вакансии. Определите свои преимущества и недостающие компетенции. Адаптируйте резюме под требования работодателей.](examples/cmi-banner.jpg)
 
+## 📊 Интерактивные примеры отчётов
+
+**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html)**
+
+| [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html) |
+|:---:|:---:|:---:|:---:|
+| Карьерное позиционирование | Исследование рынка | Подготовка к откликам | Объединённый отчёт |
+
+*Открываются в браузере без установки. В примерах используются вымышленное резюме и 16 демонстрационных вакансий.*
+
 ## Описание проекта
 
 **Career Market Intelligence (CMI)** — инструмент для поиска работы на основе анализа рынка труда и профессионального опыта кандидата.
@@ -114,14 +124,7 @@ RUN_ID=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1])
 
 - [Извлечение требований локальной моделью](docs/cli_reference.md#extract-local) через `extract-local` позволяет отдельно выгрузить прогнозы в JSONL. Веса модели в репозиторий не входят.
 - [Подключение локального AI-клиента через MCP](docs/cli_reference.md#mcp-stdio) можно попробовать на вымышленных данных.
-
-## Как может выглядеть интерактивный отчёт
-
-[**Открыть макет в браузере без установки**](https://ikonushok.github.io/career-market-intelligence/examples/demo_report.html) · [Локальная версия HTML](examples/demo_report.html)
-
-Макет подготовлен вручную на основе обезличенного резюме автора и шести реальных вакансий. В нём можно попробовать фильтры навыков и посмотреть рекомендации по подготовке к отклику. Текущая версия CMI формирует более простой HTML-отчёт без интерактивных фильтров.
-
-[![Иллюстративное превью карьерного анализа на реальном примере](examples/demo_report_preview.svg)](https://ikonushok.github.io/career-market-intelligence/examples/demo_report.html)
+- CLI пока формирует упрощённый отчёт. См. также [первый макет на шести реальных вакансиях](https://ikonushok.github.io/career-market-intelligence/examples/demo_report.html).
 
 ## Концепция проекта
 

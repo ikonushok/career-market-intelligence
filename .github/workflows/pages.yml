@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/pages.yml'
       - 'examples/demo_report.html'
+      - 'examples/reports/*.html'
       - 'examples/demo_report_preview.svg'
       - 'docs/concept/*.html'
   workflow_dispatch:
@@ -46,6 +47,14 @@ jobs:
           install -m 0644 "$report" "$site/examples/demo_report.html"
           install -m 0644 "$preview" "$site/examples/demo_report_preview.svg"
           install -m 0644 "$report" "$site/index.html"
+          reports=examples/reports
+          test ! -L "$reports"
+          install -d "$site/$reports"
+          for file in Compare.html A-Career-Intelligence.html B-Career-Dashboard.html C-Career-Navigator.html CMI-Career.html; do
+            test -f "$reports/$file"
+            test ! -L "$reports/$file"
+            install -m 0644 "$reports/$file" "$site/$reports/$file"
+          done
           concept=docs/concept
           concepts=(
             00_product_overview.html
