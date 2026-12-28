@@ -302,27 +302,94 @@ class CollectionTests(unittest.TestCase):
         self.card("100001")
         scan = collection.scan(self.run_path, 10)
         collection.accept(self.run_path, "100001", scan["files"][0]["sha256"], payload, 10)
-        result = collection.export_html(self.run_path, 15, "queue-safe.html")
-        page = (self.run_path / result["output"]).read_text()
-
         class Audit(HTMLParser):
-            tags = []
-            links = []
+            def __init__(self):
+                super().__init__()
+                self.tags = []
+                self.links = []
 
             def handle_starttag(self, tag, attrs):
                 self.tags.append(tag)
                 if tag == "a":
                     self.links.append(dict(attrs)["href"])
 
-        audit = Audit()
-        audit.feed(page)
-        self.assertFalse({"script", "img", "iframe", "form", "link"} & set(audit.tags))
-        self.assertEqual([x for x in audit.links if not x.startswith("#")], [self.policy.url("100002")])
-        self.assertNotIn("SECRET", page)
-        self.assertNotIn(payload, page)
-        self.assertIn("&lt;script&gt;", page)
-        self.assertEqual(page.count("&lt;script&gt;"), 2)
-        self.assertIn('rel="noopener noreferrer"', page)
+        for compact in (False, True):
+            with self.subTest(compact=compact):
+                result = collection.export_html(self.run_path, 15, f"queue-safe-{compact}.html", compact=compact)
+                page = (self.run_path / result["output"]).read_text()
+                audit = Audit()
+                audit.feed(page)
+                self.assertFalse({"script", "img", "iframe", "form", "link"} & set(audit.tags))
+                self.assertEqual([x for x in audit.links if not x.startswith("#")], [self.policy.url("100002")])
+                self.assertNotIn("SECRET", page)
+                self.assertNotIn(payload, page)
+                self.assertIn("&lt;script&gt;", page)
+                self.assertEqual(page.count("&lt;script&gt;"), 2)
+                self.assertIn('rel="noopener noreferrer"', page)
+
+    def test_compact_large_queue_keeps_only_current_batch_expanded(self):
+        identities = [str(200000 + i) for i in range(998)]
+        self.add(identities + ["100003", "100004"])
+        db = self.run_path / collection.DB_NAME
+        before = db.read_bytes()
+        preview = collection.export_html(self.run_path, 20, "queue-compact-preview.html", compact=True)
+        self.assertEqual((preview["batch_size"], preview["pending"], preview["active"]), (20, 998, 0))
+        self.assertEqual(db.read_bytes(), before)
+        self.assertIn("Предпросмотр следующей партии (20)", (self.run_path / preview["output"]).read_text())
+        self.start(20)
+        before = db.read_bytes()
+        with patch("career_market_intelligence.sources.collection.launch_chrome") as launch:
+            compact = collection.export_html(self.run_path, 15, "queue-compact.html", compact=True)
+            launch.assert_not_called()
+        detailed = collection.export_html(self.run_path, 15, "queue-detailed.html")
+        self.assertEqual(db.read_bytes(), before)
+        self.assertEqual(compact["batch_size"], 20)  # do not truncate an existing active batch
+        self.assertEqual(compact["unique_vacancies"], 1000)
+        self.assertEqual({k: v for k, v in compact.items() if k != "output"},
+                         {k: v for k, v in detailed.items() if k != "output"})
+
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.group = None
+                self.hrefs = {"batch": [], "pending": [], "done": []}
+                self.disclosures = []
+                self.tags = []
+
+            def handle_starttag(self, tag, attrs):
+                self.tags.append(tag)
+                attrs = dict(attrs)
+                if tag in {"section", "details"}:
+                    self.group = attrs.get("id")
+                if tag == "details":
+                    self.disclosures.append(attrs)
+                if tag == "a" and self.group in self.hrefs:
+                    self.hrefs[self.group].append(attrs["href"])
+
+            def handle_endtag(self, tag):
+                if tag in {"section", "details"}:
+                    self.group = None
+
+        compact_audit, detailed_audit = Links(), Links()
+        compact_page = (self.run_path / compact["output"]).read_text()
+        detailed_page = (self.run_path / detailed["output"]).read_text()
+        compact_audit.feed(compact_page)
+        detailed_audit.feed(detailed_page)
+        self.assertEqual(compact_audit.hrefs, detailed_audit.hrefs)
+        self.assertEqual(compact_audit.hrefs["batch"], [self.policy.url(i) for i in identities[:20]])
+        self.assertEqual(compact_audit.hrefs["pending"], [self.policy.url(i) for i in identities[20:]])
+        self.assertEqual(compact_audit.hrefs["done"], [])
+        self.assertEqual([d.get("id") for d in compact_audit.disclosures], ["pending", "done", None])
+        self.assertTrue(all("open" not in d for d in compact_audit.disclosures))
+        self.assertNotIn("table", compact_audit.tags)
+        self.assertIn("ol", compact_audit.tags)
+        # Layout-only change: adaptive grid, native ordered-list markers, no reordering.
+        self.assertIn(".compact-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))", compact_page)
+        self.assertIn("list-style-position:inside", compact_page)
+        self.assertIn("@media(max-width:760px){.compact-links{grid-template-columns:repeat(3,minmax(0,1fr))}}", compact_page)
+        self.assertIn("@media(max-width:560px){.compact-links{grid-template-columns:repeat(2,minmax(0,1fr))}}", compact_page)
+        self.assertIn("@media(max-width:340px){.compact-links{grid-template-columns:minmax(0,1fr)}}", compact_page)
+        self.assertNotIn(".compact-links{display:grid", detailed_page)
 
     def test_html_does_not_repair_or_write_during_other_writer(self):
         self.add(["100001"])
@@ -331,7 +398,7 @@ class CollectionTests(unittest.TestCase):
         with closing(sqlite3.connect(db)) as writer:
             writer.execute("BEGIN IMMEDIATE")
             writer.execute("UPDATE queue SET state='excluded'")
-            result = collection.export_html(self.run_path, 15, "queue-concurrent.html")
+            result = collection.export_html(self.run_path, 15, "queue-concurrent.html", compact=True)
             self.assertEqual(result["pending"], 1)
             writer.rollback()
         (self.run_path / "manifest.json").write_text("interrupted export")
@@ -341,6 +408,12 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(result["batch_size"], 0)
         self.assertEqual(db.read_bytes(), before)
         self.assertNotIn('href="https://hh.ru/vacancy/100001"', (self.run_path / result["output"]).read_text())
+        compact = collection.export_html(self.run_path, 15, "queue-final-compact.html", compact=True)
+        self.assertTrue(compact["finalized"])
+        self.assertEqual(db.read_bytes(), before)
+        page = (self.run_path / compact["output"]).read_text()
+        self.assertIn("Очередь закрыта (0)", page)
+        self.assertNotIn('href="https://hh.ru/vacancy/100001"', page)
 
     def test_html_empty_cli_and_no_overwrite(self):
         command = [sys.executable, "-B", "-m", "career_market_intelligence.interfaces.cli", "collection",
@@ -349,6 +422,11 @@ class CollectionTests(unittest.TestCase):
         result = subprocess.run(command + ["--confirm-authorized"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["batch_size"], 0)
+        compact_command = command[:-1] + ["queue-empty-compact.html", "--compact", "--confirm-authorized"]
+        result = subprocess.run(compact_command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["batch_size"], 0)
+        self.assertIn('id="pending"', (self.run_path / "queue-empty-compact.html").read_text())
         output = self.run_path / "queue-empty.html"
         before = output.read_bytes()
         with self.assertRaisesRegex(SourceError, "output_exists"):

@@ -223,7 +223,7 @@ def batch(root: Path, size: int) -> dict:
         return _batch(con, policy, size)
 
 
-def export_html(root: Path, size: int, filename: str) -> dict:
+def export_html(root: Path, size: int, filename: str, *, compact: bool = False) -> dict:
     """Export a private point-in-time queue view without opening a write transaction."""
     from .collection_html import render_queue
 
@@ -257,7 +257,7 @@ def export_html(root: Path, size: int, filename: str) -> dict:
         raise SourceError("collection_html_snapshot_unavailable") from None
 
     # Release the read connection before rendering/writing the independent file.
-    html = render_queue(policy, scope, summary, proposal, rows)
+    html = render_queue(policy, scope, summary, proposal, rows, compact=compact)
     _exclusive_text(root / filename, html)
     return {"output": filename, "unique_vacancies": summary["unique_vacancies"],
             "accepted": summary["accepted"], "pending": summary["pending"], "active": summary["active"],
