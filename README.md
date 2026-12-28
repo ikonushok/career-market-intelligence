@@ -4,7 +4,7 @@
 
 ## 📊 Интерактивные примеры отчётов
 
-**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html)**
+**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html?v=6bd0862)**
 
 | [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html) |
 |:---:|:---:|:---:|:---:|
