@@ -4,9 +4,9 @@
 
 ## 📊 Интерактивные примеры отчётов
 
-**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html?v=vacancy-links)**
+**[Открыть все четыре варианта отчёта →](https://ikonushok.github.io/career-market-intelligence/examples/reports/Compare.html?v=resume-favorites)**
 
-| [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html?v=vacancy-links) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html?v=vacancy-links) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html?v=vacancy-links) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html?v=vacancy-links) |
+| [📋 Обзор](https://ikonushok.github.io/career-market-intelligence/examples/reports/A-Career-Intelligence.html?v=resume-favorites) | [📊 Аналитика](https://ikonushok.github.io/career-market-intelligence/examples/reports/B-Career-Dashboard.html?v=resume-favorites) | [🎯 Отклики](https://ikonushok.github.io/career-market-intelligence/examples/reports/C-Career-Navigator.html?v=resume-favorites) | [🚀 Навигатор](https://ikonushok.github.io/career-market-intelligence/examples/reports/CMI-Career.html?v=resume-favorites) |
 |:---:|:---:|:---:|:---:|
 | Карьерное позиционирование | Исследование рынка | Подготовка к откликам | Объединённый отчёт |
 

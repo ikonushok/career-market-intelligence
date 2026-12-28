@@ -52,6 +52,39 @@ dialog .top{gap:8px;padding:12px 16px}
  dialog .top button,#sourceAction .btn{width:100%;padding:8px 4px;font-size:13px;text-align:center}
 }
 @media print{dialog .top{display:none!important}}
+
+#resumeDialog{width:min(820px,95vw)}
+#resumeDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-family:inherit;padding:20px 26px;margin:0}
+#resumeDialog h2{margin:0;font-size:19px;line-height:1.3}
+body:has(dialog[open]){overflow:hidden}
+body:has(#resumeDialog[open]) #modal{overflow:hidden}
+#modal .top{padding:10px;gap:6px}
+#modal .top button,#modal .top .btn{font-size:13px;padding:9px 10px}
+.row .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.row .actions&gt;*{font-size:13px;padding:8px 10px}
+.B nav button{border:0;background:transparent;color:inherit;text-align:left;padding:12px;font-weight:550}
+.B nav button:hover,.B nav button.active{background:#ffffff20}
+.B header{overflow:auto}
+.A header,.C header{background:var(--bg);position:sticky;top:0;z-index:3}
+.A section,.C section{scroll-margin-top:90px}
+@media(max-width:1000px){
+ .A header,.C header,.B header{position:sticky;top:0;z-index:3;padding:10px;gap:7px}
+ .B nav button{padding:6px}
+ .A header small{display:none}
+ .B section{scroll-margin-top:140px}
+}
+@media(max-width:760px){
+ .row .actions{flex-basis:100%}
+ .row .actions button:last-child{margin-left:0}
+ .A header nav,.C header nav,.B header nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}
+ .A header nav button,.C header nav button{padding:7px}
+ .A header,.C header,.B header{max-height:30vh;overflow:auto}
+ #modal .top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .top #sourceAction{grid-column:1/-1}
+ #modal .top #sourceAction&gt;*{width:100%;text-align:center}
+ #resumeDialog pre{padding:15px}
+}
+@media print{body:has(#resumeDialog[open]) #modal{display:none!important}body:has(dialog[open]){overflow:visible}}
 .A h1,.A h2,.A .num{font-family:Georgia,serif;font-weight:400}.A h1 em{color:var(--a)}.A header{border-bottom:2px solid}.hero{padding:36px 0;align-items:center}.A .hero{border-bottom:1px solid;margin-bottom:24px}.A .hero p{font:20px/1.5 Georgia,serif}.A .plate{background:#1d3239;color:#fff4db;position:relative;overflow:hidden;padding:32px;min-height:315px;display:flex;flex-direction:column;justify-content:space-between}.plate svg,.forest svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.plate&gt;*:not(svg),.forest&gt;*:not(svg){position:relative}.plate .num{font-size:88px}.plate small,.forest small{color:#c6ddd4}.A .grid .card{background:transparent;border:0;border-top:3px solid var(--a);padding:18px 0}
 .B main{width:auto;margin:0 3% 0 240px;max-width:1500px}.B header{position:fixed;left:0;top:0;bottom:0;background:#131d3c;color:white;width:212px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:28px 17px;gap:40px}.B header i{color:#79e3ce}.B header nav{flex-direction:column;align-items:stretch;gap:5px}.B nav a{padding:12px;border-radius:8px}.B nav a:hover,.B nav a:first-child{background:#ffffff18}.B header small{color:#b4bfdb;margin-top:auto}.B h1{font-size:33px}.B h2{font-size:23px}.B .card{padding:18px;box-shadow:0 3px 8px #18316a05}.B section{margin:21px 0}.B .num{font-variant-numeric:tabular-nums}.B .row{padding:10px 0;font-size:14px}.B .bar .track i{background:linear-gradient(90deg,#5054cf,#8388f6)}.ring{display:grid;place-items:center;min-width:130px;height:130px;border-radius:50%;background:conic-gradient(#188674 var(--angle),var(--bg) 0)}.ring b{width:104px;height:104px;border-radius:50%;background:white;display:grid;place-items:center;font-size:24px}
 .forest{position:relative;background:#103e34;color:white;border-radius:30px;padding:42px;overflow:hidden;margin:26px 0}.forest h1{max-width:670px}.forest .ey{color:#c8ec95}.forest .btn{color:#173c30;background:#dbf5a8;font-weight:700;border-radius:30px}.C .grid .card{display:flex;flex-direction:column}.C .grid .card button{margin-top:auto}.C .grid .card:nth-child(2){background:#fbeacb}.C .grid .card:nth-child(3){background:#e2eee8}.C .num{font-size:27px}.step{padding:16px 0;display:flex;gap:14px;border-bottom:1px solid var(--line);cursor:pointer}.step input{accent-color:var(--a);width:20px;height:20px;flex-shrink:0}.step:has(:checked){opacity:.6;text-decoration:line-through}
@@ -60,7 +93,7 @@ dialog .top{gap:8px;padding:12px 16px}
 @media print{body{background:white}header,nav,.filters,.pager,button,.btn{display:none!important}.B main{margin:0;width:100%}.row,.card{break-inside:avoid}*{print-color-adjust:exact}body:has(dialog[open]) main{display:none}dialog[open]{position:static;max-height:none;width:100%}}
 &lt;/style&gt;
 &lt;body class=&quot;A&quot;&gt;&lt;main&gt;&lt;div style=&quot;padding:8px 0;font-size:13px;font-weight:600;color:var(--mut)&quot;&gt;Демо · Резюме и вакансии вымышлены&lt;/div&gt;
-&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;Career Intelligence&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#market&quot;&gt;Направления&lt;/a&gt;&lt;a href=&quot;#proof&quot;&gt;Опыт&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;Вакансии&lt;/a&gt;&lt;/nav&gt;&lt;small&gt;Выпуск 01 &amp;nbsp; / &amp;nbsp; Вымышленный пример&lt;/small&gt;&lt;/header&gt;
+&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;Career Intelligence&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#market&quot;&gt;Направления&lt;/a&gt;&lt;a href=&quot;#proof&quot;&gt;Опыт&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;Вакансии&lt;/a&gt;&lt;button class=&quot;saved-nav&quot; onclick=&quot;showSaved()&quot;&gt;☆ Избранное &lt;b id=&quot;savedCount&quot;&gt;0&lt;/b&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;/nav&gt;&lt;small&gt;Выпуск 01 &amp;nbsp; / &amp;nbsp; Вымышленный пример&lt;/small&gt;&lt;/header&gt;
 &lt;section class=&quot;work hero&quot;&gt;&lt;div&gt;&lt;div class=&quot;ey&quot;&gt;Личный обзор &amp;nbsp; / &amp;nbsp; AI и машинное обучение&lt;/div&gt;&lt;h1&gt;Технический лидер&lt;br&gt;&lt;em&gt;с опытом внедрения&lt;/em&gt;&lt;/h1&gt;&lt;p&gt;Для первой версии резюме я бы объединил два сюжета. Вы руководили командой из четырёх специалистов и довели рекомендательную систему до эксплуатации. Вместе они показывают, как вы работаете с людьми и продуктом.&lt;/p&gt;&lt;a class=&quot;btn primary&quot; href=&quot;#proof&quot;&gt;Посмотреть примеры ↓&lt;/a&gt;&lt;/div&gt;
 &lt;div class=&quot;plate&quot;&gt;&lt;svg viewBox=&quot;0 0 400 320&quot; preserveAspectRatio=&quot;xMaxYMid slice&quot; id=&quot;art&quot;&gt;&lt;/svg&gt;&lt;div class=&quot;ey&quot; style=&quot;color:#ffcb98&quot;&gt;Покрытие анализа&lt;/div&gt;&lt;div&gt;&lt;span class=&quot;num&quot;&gt;8&lt;small style=&quot;font:26px Georgia&quot;&gt; / 15&lt;/small&gt;&lt;/span&gt;&lt;b&gt;вакансий AI с похожими задачами&lt;/b&gt;&lt;br&gt;&lt;small&gt;16 вакансий в примере&lt;/small&gt;&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;section id=&quot;market&quot;&gt;&lt;div class=&quot;ey&quot;&gt;01 &amp;nbsp; / &amp;nbsp; Позиционирование&lt;/div&gt;&lt;h2&gt;Где ваш опыт легче показать?&lt;/h2&gt;&lt;div class=&quot;grid&quot; id=&quot;paths&quot;&gt;&lt;/div&gt;&lt;p class=&quot;mut&quot;&gt;У руководителей самая высокая доля совпадений, в прикладном AI — самое большое число. Роли пересекаются. Доля показывает, как часто удалось найти пример из резюме.&lt;/p&gt;&lt;/section&gt;
@@ -72,7 +105,35 @@ dialog .top{gap:8px;padding:12px 16px}
 &lt;div id=&quot;count&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;div id=&quot;list&quot;&gt;&lt;/div&gt;&lt;div class=&quot;flex pager&quot;&gt;&lt;button id=&quot;prev&quot;&gt;←&lt;/button&gt;&lt;span id=&quot;page&quot;&gt;&lt;/span&gt;&lt;button id=&quot;next&quot;&gt;→&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;details&gt;&lt;summary&gt;Как устроен пример&lt;/summary&gt;&lt;p&gt;Все данные вымышлены. В примере 16 вакансий. Пятнадцать относятся к AI, у одной роль не определена. Роли пересекаются. Для четырёх карточек показаны пары цитат из резюме и описания задачи. Сходство задач не подтверждает квалификацию.&lt;/p&gt;&lt;p&gt;Сначала показаны вакансии с примерами, затем по числу упомянутых навыков. Числа иллюстрируют работу интерфейса и не характеризуют реальный рынок труда.&lt;/p&gt;&lt;/details&gt;
 &lt;footer class=&quot;between&quot;&gt;&lt;span&gt;CMI &amp;nbsp; / &amp;nbsp; Демо &amp;nbsp; · &amp;nbsp; Демонстрационные данные&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать / PDF&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;
-&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;resumeDialog&quot; aria-labelledby=&quot;resumeTitle&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;h2 id=&quot;resumeTitle&quot;&gt;Моё резюме&lt;/h2&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button autofocus onclick=&quot;document.getElementById(&#x27;resumeDialog&#x27;).close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;pre&gt;Анна · Демонстрационное резюме
+AI Engineering Lead / ML-инженер
+
+Профиль
+Разрабатываю рекомендательные сервисы и модели прогнозирования. Веду команду от постановки задачи до запуска модели.
+
+Опыт и проекты
+
+Рекомендательные системы
+В проекте «Книжная полка» запустила сервис персональных подборок, сравнила две модели по Recall@10 и подключила API к каталогу.
+
+Прогнозирование
+Построила прогноз заказов на семь дней. Проверила ошибку на последовательных временных интервалах.
+
+Управление командой
+Два года руководила четырьмя инженерами, распределяла задачи и проводила разборы кода.
+
+Внедрение моделей
+Упаковала модель в Docker и вместе с командой вывела сервис в эксплуатацию.
+
+Интеграция сервисов
+Спроектировала API для витрины рекомендаций и описала контракт обмена данными.
+
+Оценка моделей
+Сравнила ранжирование с базовой моделью на отложенной выборке по Recall@10.
+
+Навыки
+Python, SQL, Docker, API, проектирование систем, оценка моделей, руководство командой.&lt;/pre&gt;&lt;/dialog&gt;
 &lt;script&gt;const [roles,db]=[
  {
   &quot;A&quot;: &quot;AI Solutions Architect&quot;,
@@ -579,9 +640,10 @@ function render(){
  items=(r===&#x27;AI&#x27;?ai:db).filter(x=&gt;(!only||saved.has(x.i))&amp;&amp;(!s||x.s===s)&amp;&amp;(!f||x.f===f)&amp;&amp;(r===&#x27;AI&#x27;||r===&#x27;all&#x27;||(r===&#x27;none&#x27;?!Object.keys(x.r).length:r in x.r))&amp;&amp;(!t||(t===&#x27;pair&#x27;?x.p.length:t===&#x27;no&#x27;?!x.p.length:topics(x).includes(t)))&amp;&amp;(exact?(miss?x.z:[...x.y,...x.z]).includes(exact):!q||[x.n,x.t,...topics(x),...x.y,...x.z,...x.y.concat(x.z).map(label)].join(&#x27; &#x27;).toLowerCase().includes(q))).sort((a,b)=&gt;Number(!!b.p.length)-Number(!!a.p.length)||b.y.length-a.y.length||a.n.localeCompare(b.n,&#x27;ru&#x27;));
  if(variant===&#x27;B&#x27;)chart(items);
  const n=items.length;page=Math.max(0,Math.min(page,Math.ceil(n/10)-1));
+ $(&#x27;savedCount&#x27;).textContent=saved.size;
  $(&#x27;fav&#x27;).classList.toggle(&#x27;active&#x27;,only);$(&#x27;fav&#x27;).textContent=(only?&#x27;★ Показать все&#x27;:&#x27;☆ Избранное&#x27;)+&#x27; · &#x27;+saved.size;
  $(&#x27;count&#x27;).innerHTML=&#x27;&lt;b&gt;Найдено &#x27;+n+&#x27;&lt;/b&gt; &lt;small&gt; · Сначала вакансии с примерами из резюме&lt;/small&gt;&#x27;;
- $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;button onclick=&quot;openJob(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;Разобрать →&lt;/button&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
+ $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+jobActions(x)+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
  $(&#x27;page&#x27;).textContent=n?(page+1)+&#x27; / &#x27;+Math.ceil(n/10):&#x27;—&#x27;;$(&#x27;prev&#x27;).disabled=!page;$(&#x27;next&#x27;).disabled=(page+1)*10&gt;=n
 }
 function toggle(id){saved.has(id)?saved.delete(id):saved.add(id);render();$(&#x27;save&#x27;).textContent=saved.has(id)?&#x27;★ Убрать из избранного&#x27;:&#x27;☆ В избранное&#x27;}
@@ -593,6 +655,16 @@ function openJob(id){
  (x.p.map(([t,a,b])=&gt;&#x27;&lt;h3&gt;&#x27;+esc(t.join(&#x27; · &#x27;))+&#x27;&lt;/h3&gt;&lt;b&gt;Задача работодателя&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(b)+&#x27;&lt;/blockquote&gt;&lt;b&gt;Фрагмент резюме&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(a)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;&#x27;+(Object.keys(x.r).length?&#x27;Пара цитат не найдена.&#x27;:&#x27;Карточка не вошла в ролевой анализ.&#x27;)+&#x27;&lt;/p&gt;&#x27;)+
  (x.y.length?&#x27;&lt;p&gt;&lt;b&gt;Упомянуто в резюме&lt;/b&gt;&lt;br&gt;&#x27;+x.y.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+(x.z.length?&#x27;&lt;p&gt;&lt;b&gt;Уточнить по обязательным требованиям&lt;/b&gt;&lt;br&gt;&#x27;+x.z.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+x.e.map(t=&gt;&#x27;&lt;b&gt;Проверить стаж&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(t)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;p class=&quot;mut&quot;&gt;Сходство задач и упоминание навыка не подтверждают квалификацию. Это вымышленная вакансия.&lt;/p&gt;&#x27;;
  modal.showModal();modal.scrollTop=0
+}
+function openResume(){
+ const resume=$(&#x27;resumeDialog&#x27;),offset=modal.scrollTop;
+ resume.onclose=()=&gt;{if(modal.open)modal.scrollTop=offset};
+ resume.showModal();
+ resume.scrollTop=0
+}
+function jobActions(x){
+ const open=x.u?sourceLink(x,&#x27;Открыть вакансию&#x27;,&#x27;btn primary&#x27;):&#x27;&lt;button class=&quot;primary&quot; value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Открыть · Демо&lt;/button&gt;&#x27;;
+ return &#x27;&lt;span class=&quot;actions&quot;&gt;&lt;button value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Разобрать&lt;/button&gt;&#x27;+open+&#x27;&lt;/span&gt;&#x27;
 }
 function sourceLink(x,caption,style){
  return &#x27;&lt;a class=&quot;&#x27;+style+&#x27;&quot; href=&quot;&#x27;+esc(x.u)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; title=&quot;Открыть на сайте работодателя или площадки в новой вкладке&quot;&gt;&#x27;+esc(caption)+&#x27; ↗&lt;/a&gt;&#x27;
@@ -645,6 +717,39 @@ dialog .top{gap:8px;padding:12px 16px}
  dialog .top button,#sourceAction .btn{width:100%;padding:8px 4px;font-size:13px;text-align:center}
 }
 @media print{dialog .top{display:none!important}}
+
+#resumeDialog{width:min(820px,95vw)}
+#resumeDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-family:inherit;padding:20px 26px;margin:0}
+#resumeDialog h2{margin:0;font-size:19px;line-height:1.3}
+body:has(dialog[open]){overflow:hidden}
+body:has(#resumeDialog[open]) #modal{overflow:hidden}
+#modal .top{padding:10px;gap:6px}
+#modal .top button,#modal .top .btn{font-size:13px;padding:9px 10px}
+.row .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.row .actions&gt;*{font-size:13px;padding:8px 10px}
+.B nav button{border:0;background:transparent;color:inherit;text-align:left;padding:12px;font-weight:550}
+.B nav button:hover,.B nav button.active{background:#ffffff20}
+.B header{overflow:auto}
+.A header,.C header{background:var(--bg);position:sticky;top:0;z-index:3}
+.A section,.C section{scroll-margin-top:90px}
+@media(max-width:1000px){
+ .A header,.C header,.B header{position:sticky;top:0;z-index:3;padding:10px;gap:7px}
+ .B nav button{padding:6px}
+ .A header small{display:none}
+ .B section{scroll-margin-top:140px}
+}
+@media(max-width:760px){
+ .row .actions{flex-basis:100%}
+ .row .actions button:last-child{margin-left:0}
+ .A header nav,.C header nav,.B header nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}
+ .A header nav button,.C header nav button{padding:7px}
+ .A header,.C header,.B header{max-height:30vh;overflow:auto}
+ #modal .top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .top #sourceAction{grid-column:1/-1}
+ #modal .top #sourceAction&gt;*{width:100%;text-align:center}
+ #resumeDialog pre{padding:15px}
+}
+@media print{body:has(#resumeDialog[open]) #modal{display:none!important}body:has(dialog[open]){overflow:visible}}
 .A h1,.A h2,.A .num{font-family:Georgia,serif;font-weight:400}.A h1 em{color:var(--a)}.A header{border-bottom:2px solid}.hero{padding:36px 0;align-items:center}.A .hero{border-bottom:1px solid;margin-bottom:24px}.A .hero p{font:20px/1.5 Georgia,serif}.A .plate{background:#1d3239;color:#fff4db;position:relative;overflow:hidden;padding:32px;min-height:315px;display:flex;flex-direction:column;justify-content:space-between}.plate svg,.forest svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.plate&gt;*:not(svg),.forest&gt;*:not(svg){position:relative}.plate .num{font-size:88px}.plate small,.forest small{color:#c6ddd4}.A .grid .card{background:transparent;border:0;border-top:3px solid var(--a);padding:18px 0}
 .B main{width:auto;margin:0 3% 0 240px;max-width:1500px}.B header{position:fixed;left:0;top:0;bottom:0;background:#131d3c;color:white;width:212px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:28px 17px;gap:40px}.B header i{color:#79e3ce}.B header nav{flex-direction:column;align-items:stretch;gap:5px}.B nav a{padding:12px;border-radius:8px}.B nav a:hover,.B nav a:first-child{background:#ffffff18}.B header small{color:#b4bfdb;margin-top:auto}.B h1{font-size:33px}.B h2{font-size:23px}.B .card{padding:18px;box-shadow:0 3px 8px #18316a05}.B section{margin:21px 0}.B .num{font-variant-numeric:tabular-nums}.B .row{padding:10px 0;font-size:14px}.B .bar .track i{background:linear-gradient(90deg,#5054cf,#8388f6)}.ring{display:grid;place-items:center;min-width:130px;height:130px;border-radius:50%;background:conic-gradient(#188674 var(--angle),var(--bg) 0)}.ring b{width:104px;height:104px;border-radius:50%;background:white;display:grid;place-items:center;font-size:24px}
 .forest{position:relative;background:#103e34;color:white;border-radius:30px;padding:42px;overflow:hidden;margin:26px 0}.forest h1{max-width:670px}.forest .ey{color:#c8ec95}.forest .btn{color:#173c30;background:#dbf5a8;font-weight:700;border-radius:30px}.C .grid .card{display:flex;flex-direction:column}.C .grid .card button{margin-top:auto}.C .grid .card:nth-child(2){background:#fbeacb}.C .grid .card:nth-child(3){background:#e2eee8}.C .num{font-size:27px}.step{padding:16px 0;display:flex;gap:14px;border-bottom:1px solid var(--line);cursor:pointer}.step input{accent-color:var(--a);width:20px;height:20px;flex-shrink:0}.step:has(:checked){opacity:.6;text-decoration:line-through}
@@ -653,7 +758,7 @@ dialog .top{gap:8px;padding:12px 16px}
 @media print{body{background:white}header,nav,.filters,.pager,button,.btn{display:none!important}.B main{margin:0;width:100%}.row,.card{break-inside:avoid}*{print-color-adjust:exact}body:has(dialog[open]) main{display:none}dialog[open]{position:static;max-height:none;width:100%}}
 &lt;/style&gt;
 &lt;body class=&quot;B&quot;&gt;&lt;main&gt;&lt;div style=&quot;padding:8px 0;font-size:13px;font-weight:600;color:var(--mut)&quot;&gt;Демо · Резюме и вакансии вымышлены&lt;/div&gt;
-&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;CMI / Аналитика&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#overview&quot;&gt;01　Обзор&lt;/a&gt;&lt;a href=&quot;#market&quot;&gt;02　Рынок&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;03　Вакансии&lt;/a&gt;&lt;a href=&quot;#method&quot; onclick=&quot;document.querySelector(&#x27;details&#x27;).open=true&quot;&gt;04　Методика&lt;/a&gt;&lt;/nav&gt;&lt;small&gt;Приватный снимок&lt;br&gt;Демонстрационные данные&lt;br&gt;Доска вакансий + Сайт компании&lt;/small&gt;&lt;/header&gt;
+&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;CMI / Аналитика&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#overview&quot;&gt;01　Обзор&lt;/a&gt;&lt;a href=&quot;#market&quot;&gt;02　Рынок&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;03　Вакансии&lt;/a&gt;&lt;button class=&quot;saved-nav&quot; onclick=&quot;showSaved()&quot;&gt;04　Избранное &lt;b id=&quot;savedCount&quot;&gt;0&lt;/b&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;05　Моё резюме&lt;/button&gt;&lt;a href=&quot;#method&quot; onclick=&quot;document.querySelector(&#x27;details&#x27;).open=true&quot;&gt;06　Методика&lt;/a&gt;&lt;/nav&gt;&lt;small&gt;Приватный снимок&lt;br&gt;Демонстрационные данные&lt;br&gt;Доска вакансий + Сайт компании&lt;/small&gt;&lt;/header&gt;
 &lt;section id=&quot;overview&quot;&gt;&lt;div class=&quot;between&quot;&gt;&lt;div&gt;&lt;div class=&quot;ey&quot;&gt;Career Dashboard &amp;nbsp; / &amp;nbsp; Рынок труда&lt;/div&gt;&lt;h1&gt;Рынок и ваш опыт&lt;/h1&gt;&lt;/div&gt;&lt;button onclick=&quot;resetAll()&quot;&gt;Снять фильтры ↺&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;flex filters&quot; id=&quot;tabs&quot;&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;div class=&quot;four&quot; id=&quot;stats&quot;&gt;&lt;/div&gt;
 &lt;section class=&quot;work&quot; id=&quot;market&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Обязательные навыки&lt;/h2&gt;&lt;div class=&quot;flex filters&quot;&gt;&lt;button id=&quot;allskills&quot; class=&quot;active&quot; onclick=&quot;skillMode(false)&quot;&gt;Все&lt;/button&gt;&lt;button id=&quot;missing&quot; onclick=&quot;skillMode(true)&quot;&gt;Требуют уточнения&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;skills&quot;&gt;&lt;/div&gt;&lt;small&gt;Число карточек с распознанным требованием в выборке. Нажмите на навык, чтобы отфильтровать список. Уточнение означает, что в резюме не найдено упоминание.&lt;/small&gt;&lt;/div&gt;
@@ -664,7 +769,35 @@ dialog .top{gap:8px;padding:12px 16px}
 &lt;div id=&quot;count&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;div id=&quot;list&quot;&gt;&lt;/div&gt;&lt;div class=&quot;flex pager&quot;&gt;&lt;button id=&quot;prev&quot;&gt;←&lt;/button&gt;&lt;span id=&quot;page&quot;&gt;&lt;/span&gt;&lt;button id=&quot;next&quot;&gt;→&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;details&gt;&lt;summary&gt;Как устроен пример&lt;/summary&gt;&lt;p&gt;Все данные вымышлены. В примере 16 вакансий. Пятнадцать относятся к AI, у одной роль не определена. Роли пересекаются. Для четырёх карточек показаны пары цитат из резюме и описания задачи. Сходство задач не подтверждает квалификацию.&lt;/p&gt;&lt;p&gt;Сначала показаны вакансии с примерами, затем по числу упомянутых навыков. Числа иллюстрируют работу интерфейса и не характеризуют реальный рынок труда.&lt;/p&gt;&lt;/details&gt;
 &lt;footer class=&quot;between&quot;&gt;&lt;span&gt;CMI &amp;nbsp; / &amp;nbsp; Демо &amp;nbsp; · &amp;nbsp; Демонстрационные данные&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать / PDF&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;
-&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;resumeDialog&quot; aria-labelledby=&quot;resumeTitle&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;h2 id=&quot;resumeTitle&quot;&gt;Моё резюме&lt;/h2&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button autofocus onclick=&quot;document.getElementById(&#x27;resumeDialog&#x27;).close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;pre&gt;Анна · Демонстрационное резюме
+AI Engineering Lead / ML-инженер
+
+Профиль
+Разрабатываю рекомендательные сервисы и модели прогнозирования. Веду команду от постановки задачи до запуска модели.
+
+Опыт и проекты
+
+Рекомендательные системы
+В проекте «Книжная полка» запустила сервис персональных подборок, сравнила две модели по Recall@10 и подключила API к каталогу.
+
+Прогнозирование
+Построила прогноз заказов на семь дней. Проверила ошибку на последовательных временных интервалах.
+
+Управление командой
+Два года руководила четырьмя инженерами, распределяла задачи и проводила разборы кода.
+
+Внедрение моделей
+Упаковала модель в Docker и вместе с командой вывела сервис в эксплуатацию.
+
+Интеграция сервисов
+Спроектировала API для витрины рекомендаций и описала контракт обмена данными.
+
+Оценка моделей
+Сравнила ранжирование с базовой моделью на отложенной выборке по Recall@10.
+
+Навыки
+Python, SQL, Docker, API, проектирование систем, оценка моделей, руководство командой.&lt;/pre&gt;&lt;/dialog&gt;
 &lt;script&gt;const [roles,db]=[
  {
   &quot;A&quot;: &quot;AI Solutions Architect&quot;,
@@ -1171,9 +1304,10 @@ function render(){
  items=(r===&#x27;AI&#x27;?ai:db).filter(x=&gt;(!only||saved.has(x.i))&amp;&amp;(!s||x.s===s)&amp;&amp;(!f||x.f===f)&amp;&amp;(r===&#x27;AI&#x27;||r===&#x27;all&#x27;||(r===&#x27;none&#x27;?!Object.keys(x.r).length:r in x.r))&amp;&amp;(!t||(t===&#x27;pair&#x27;?x.p.length:t===&#x27;no&#x27;?!x.p.length:topics(x).includes(t)))&amp;&amp;(exact?(miss?x.z:[...x.y,...x.z]).includes(exact):!q||[x.n,x.t,...topics(x),...x.y,...x.z,...x.y.concat(x.z).map(label)].join(&#x27; &#x27;).toLowerCase().includes(q))).sort((a,b)=&gt;Number(!!b.p.length)-Number(!!a.p.length)||b.y.length-a.y.length||a.n.localeCompare(b.n,&#x27;ru&#x27;));
  if(variant===&#x27;B&#x27;)chart(items);
  const n=items.length;page=Math.max(0,Math.min(page,Math.ceil(n/10)-1));
+ $(&#x27;savedCount&#x27;).textContent=saved.size;
  $(&#x27;fav&#x27;).classList.toggle(&#x27;active&#x27;,only);$(&#x27;fav&#x27;).textContent=(only?&#x27;★ Показать все&#x27;:&#x27;☆ Избранное&#x27;)+&#x27; · &#x27;+saved.size;
  $(&#x27;count&#x27;).innerHTML=&#x27;&lt;b&gt;Найдено &#x27;+n+&#x27;&lt;/b&gt; &lt;small&gt; · Сначала вакансии с примерами из резюме&lt;/small&gt;&#x27;;
- $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;button onclick=&quot;openJob(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;Разобрать →&lt;/button&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
+ $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+jobActions(x)+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
  $(&#x27;page&#x27;).textContent=n?(page+1)+&#x27; / &#x27;+Math.ceil(n/10):&#x27;—&#x27;;$(&#x27;prev&#x27;).disabled=!page;$(&#x27;next&#x27;).disabled=(page+1)*10&gt;=n
 }
 function toggle(id){saved.has(id)?saved.delete(id):saved.add(id);render();$(&#x27;save&#x27;).textContent=saved.has(id)?&#x27;★ Убрать из избранного&#x27;:&#x27;☆ В избранное&#x27;}
@@ -1185,6 +1319,16 @@ function openJob(id){
  (x.p.map(([t,a,b])=&gt;&#x27;&lt;h3&gt;&#x27;+esc(t.join(&#x27; · &#x27;))+&#x27;&lt;/h3&gt;&lt;b&gt;Задача работодателя&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(b)+&#x27;&lt;/blockquote&gt;&lt;b&gt;Фрагмент резюме&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(a)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;&#x27;+(Object.keys(x.r).length?&#x27;Пара цитат не найдена.&#x27;:&#x27;Карточка не вошла в ролевой анализ.&#x27;)+&#x27;&lt;/p&gt;&#x27;)+
  (x.y.length?&#x27;&lt;p&gt;&lt;b&gt;Упомянуто в резюме&lt;/b&gt;&lt;br&gt;&#x27;+x.y.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+(x.z.length?&#x27;&lt;p&gt;&lt;b&gt;Уточнить по обязательным требованиям&lt;/b&gt;&lt;br&gt;&#x27;+x.z.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+x.e.map(t=&gt;&#x27;&lt;b&gt;Проверить стаж&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(t)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;p class=&quot;mut&quot;&gt;Сходство задач и упоминание навыка не подтверждают квалификацию. Это вымышленная вакансия.&lt;/p&gt;&#x27;;
  modal.showModal();modal.scrollTop=0
+}
+function openResume(){
+ const resume=$(&#x27;resumeDialog&#x27;),offset=modal.scrollTop;
+ resume.onclose=()=&gt;{if(modal.open)modal.scrollTop=offset};
+ resume.showModal();
+ resume.scrollTop=0
+}
+function jobActions(x){
+ const open=x.u?sourceLink(x,&#x27;Открыть вакансию&#x27;,&#x27;btn primary&#x27;):&#x27;&lt;button class=&quot;primary&quot; value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Открыть · Демо&lt;/button&gt;&#x27;;
+ return &#x27;&lt;span class=&quot;actions&quot;&gt;&lt;button value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Разобрать&lt;/button&gt;&#x27;+open+&#x27;&lt;/span&gt;&#x27;
 }
 function sourceLink(x,caption,style){
  return &#x27;&lt;a class=&quot;&#x27;+style+&#x27;&quot; href=&quot;&#x27;+esc(x.u)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; title=&quot;Открыть на сайте работодателя или площадки в новой вкладке&quot;&gt;&#x27;+esc(caption)+&#x27; ↗&lt;/a&gt;&#x27;
@@ -1237,6 +1381,39 @@ dialog .top{gap:8px;padding:12px 16px}
  dialog .top button,#sourceAction .btn{width:100%;padding:8px 4px;font-size:13px;text-align:center}
 }
 @media print{dialog .top{display:none!important}}
+
+#resumeDialog{width:min(820px,95vw)}
+#resumeDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-family:inherit;padding:20px 26px;margin:0}
+#resumeDialog h2{margin:0;font-size:19px;line-height:1.3}
+body:has(dialog[open]){overflow:hidden}
+body:has(#resumeDialog[open]) #modal{overflow:hidden}
+#modal .top{padding:10px;gap:6px}
+#modal .top button,#modal .top .btn{font-size:13px;padding:9px 10px}
+.row .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.row .actions&gt;*{font-size:13px;padding:8px 10px}
+.B nav button{border:0;background:transparent;color:inherit;text-align:left;padding:12px;font-weight:550}
+.B nav button:hover,.B nav button.active{background:#ffffff20}
+.B header{overflow:auto}
+.A header,.C header{background:var(--bg);position:sticky;top:0;z-index:3}
+.A section,.C section{scroll-margin-top:90px}
+@media(max-width:1000px){
+ .A header,.C header,.B header{position:sticky;top:0;z-index:3;padding:10px;gap:7px}
+ .B nav button{padding:6px}
+ .A header small{display:none}
+ .B section{scroll-margin-top:140px}
+}
+@media(max-width:760px){
+ .row .actions{flex-basis:100%}
+ .row .actions button:last-child{margin-left:0}
+ .A header nav,.C header nav,.B header nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}
+ .A header nav button,.C header nav button{padding:7px}
+ .A header,.C header,.B header{max-height:30vh;overflow:auto}
+ #modal .top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .top #sourceAction{grid-column:1/-1}
+ #modal .top #sourceAction&gt;*{width:100%;text-align:center}
+ #resumeDialog pre{padding:15px}
+}
+@media print{body:has(#resumeDialog[open]) #modal{display:none!important}body:has(dialog[open]){overflow:visible}}
 .A h1,.A h2,.A .num{font-family:Georgia,serif;font-weight:400}.A h1 em{color:var(--a)}.A header{border-bottom:2px solid}.hero{padding:36px 0;align-items:center}.A .hero{border-bottom:1px solid;margin-bottom:24px}.A .hero p{font:20px/1.5 Georgia,serif}.A .plate{background:#1d3239;color:#fff4db;position:relative;overflow:hidden;padding:32px;min-height:315px;display:flex;flex-direction:column;justify-content:space-between}.plate svg,.forest svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.plate&gt;*:not(svg),.forest&gt;*:not(svg){position:relative}.plate .num{font-size:88px}.plate small,.forest small{color:#c6ddd4}.A .grid .card{background:transparent;border:0;border-top:3px solid var(--a);padding:18px 0}
 .B main{width:auto;margin:0 3% 0 240px;max-width:1500px}.B header{position:fixed;left:0;top:0;bottom:0;background:#131d3c;color:white;width:212px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:28px 17px;gap:40px}.B header i{color:#79e3ce}.B header nav{flex-direction:column;align-items:stretch;gap:5px}.B nav a{padding:12px;border-radius:8px}.B nav a:hover,.B nav a:first-child{background:#ffffff18}.B header small{color:#b4bfdb;margin-top:auto}.B h1{font-size:33px}.B h2{font-size:23px}.B .card{padding:18px;box-shadow:0 3px 8px #18316a05}.B section{margin:21px 0}.B .num{font-variant-numeric:tabular-nums}.B .row{padding:10px 0;font-size:14px}.B .bar .track i{background:linear-gradient(90deg,#5054cf,#8388f6)}.ring{display:grid;place-items:center;min-width:130px;height:130px;border-radius:50%;background:conic-gradient(#188674 var(--angle),var(--bg) 0)}.ring b{width:104px;height:104px;border-radius:50%;background:white;display:grid;place-items:center;font-size:24px}
 .forest{position:relative;background:#103e34;color:white;border-radius:30px;padding:42px;overflow:hidden;margin:26px 0}.forest h1{max-width:670px}.forest .ey{color:#c8ec95}.forest .btn{color:#173c30;background:#dbf5a8;font-weight:700;border-radius:30px}.C .grid .card{display:flex;flex-direction:column}.C .grid .card button{margin-top:auto}.C .grid .card:nth-child(2){background:#fbeacb}.C .grid .card:nth-child(3){background:#e2eee8}.C .num{font-size:27px}.step{padding:16px 0;display:flex;gap:14px;border-bottom:1px solid var(--line);cursor:pointer}.step input{accent-color:var(--a);width:20px;height:20px;flex-shrink:0}.step:has(:checked){opacity:.6;text-decoration:line-through}
@@ -1245,7 +1422,7 @@ dialog .top{gap:8px;padding:12px 16px}
 @media print{body{background:white}header,nav,.filters,.pager,button,.btn{display:none!important}.B main{margin:0;width:100%}.row,.card{break-inside:avoid}*{print-color-adjust:exact}body:has(dialog[open]) main{display:none}dialog[open]{position:static;max-height:none;width:100%}}
 &lt;/style&gt;
 &lt;body class=&quot;C&quot;&gt;&lt;main&gt;&lt;div style=&quot;padding:8px 0;font-size:13px;font-weight:600;color:var(--mut)&quot;&gt;Демо · Резюме и вакансии вымышлены&lt;/div&gt;
-&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;Career Navigator&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#start&quot;&gt;Выбор вакансий&lt;/a&gt;&lt;a href=&quot;#plan&quot;&gt;План действий&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;Каталог&lt;/a&gt;&lt;button onclick=&quot;showSaved()&quot;&gt;☆ Мой список&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
+&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;Career Navigator&lt;/div&gt;&lt;nav&gt;&lt;a href=&quot;#start&quot;&gt;Выбор вакансий&lt;/a&gt;&lt;a href=&quot;#plan&quot;&gt;План действий&lt;/a&gt;&lt;a href=&quot;#jobs&quot;&gt;Каталог&lt;/a&gt;&lt;button class=&quot;saved-nav&quot; onclick=&quot;showSaved()&quot;&gt;☆ Избранное &lt;b id=&quot;savedCount&quot;&gt;0&lt;/b&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;/nav&gt;&lt;/header&gt;
 &lt;div class=&quot;forest&quot;&gt;&lt;svg viewBox=&quot;0 0 430 340&quot; preserveAspectRatio=&quot;xMaxYMid meet&quot; id=&quot;art&quot;&gt;&lt;/svg&gt;&lt;div class=&quot;ey&quot;&gt;Анна &amp;nbsp; / &amp;nbsp; Ваш маршрут в AI&lt;/div&gt;&lt;h1&gt;С какой вакансии&lt;br&gt;начать сегодня?&lt;/h1&gt;&lt;p&gt;Начните с «Лист и буква». В резюме уже есть пример рекомендательной&lt;br&gt;системы в эксплуатации. Следующий шаг — уточнить роль в команде.&lt;/p&gt;&lt;button class=&quot;btn&quot; onclick=&quot;openJob(&#x27;1&#x27;)&quot;&gt;Разобрать вакансию →&lt;/button&gt;　&lt;small&gt;1 из 3 примеров&lt;/small&gt;&lt;/div&gt;
 &lt;section id=&quot;start&quot;&gt;&lt;div class=&quot;between&quot;&gt;&lt;h2&gt;Три повода для отклика&lt;/h2&gt;&lt;small&gt;Редакторский выбор из 8 вакансий AI с похожими задачами&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;grid&quot; id=&quot;picks&quot;&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;section id=&quot;plan&quot; class=&quot;two&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;ey&quot;&gt;Подготовка резюме&lt;/div&gt;&lt;h2&gt;До отправки отклика&lt;/h2&gt;&lt;div class=&quot;between&quot;&gt;&lt;b id=&quot;progress&quot;&gt;&lt;/b&gt;&lt;button onclick=&quot;clearSteps()&quot;&gt;Начать заново&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;track&quot;&gt;&lt;i id=&quot;line&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div id=&quot;steps&quot;&gt;&lt;/div&gt;&lt;small&gt;Отметки сохраняются до закрытия или обновления страницы.&lt;/small&gt;&lt;/div&gt;
@@ -1256,7 +1433,35 @@ dialog .top{gap:8px;padding:12px 16px}
 &lt;div id=&quot;count&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;div id=&quot;list&quot;&gt;&lt;/div&gt;&lt;div class=&quot;flex pager&quot;&gt;&lt;button id=&quot;prev&quot;&gt;←&lt;/button&gt;&lt;span id=&quot;page&quot;&gt;&lt;/span&gt;&lt;button id=&quot;next&quot;&gt;→&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;
 &lt;details&gt;&lt;summary&gt;Как устроен пример&lt;/summary&gt;&lt;p&gt;Все данные вымышлены. В примере 16 вакансий. Пятнадцать относятся к AI, у одной роль не определена. Роли пересекаются. Для четырёх карточек показаны пары цитат из резюме и описания задачи. Сходство задач не подтверждает квалификацию.&lt;/p&gt;&lt;p&gt;Сначала показаны вакансии с примерами, затем по числу упомянутых навыков. Числа иллюстрируют работу интерфейса и не характеризуют реальный рынок труда.&lt;/p&gt;&lt;/details&gt;
 &lt;footer class=&quot;between&quot;&gt;&lt;span&gt;CMI &amp;nbsp; / &amp;nbsp; Демо &amp;nbsp; · &amp;nbsp; Демонстрационные данные&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать / PDF&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;
-&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;resumeDialog&quot; aria-labelledby=&quot;resumeTitle&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;h2 id=&quot;resumeTitle&quot;&gt;Моё резюме&lt;/h2&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button autofocus onclick=&quot;document.getElementById(&#x27;resumeDialog&#x27;).close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;pre&gt;Анна · Демонстрационное резюме
+AI Engineering Lead / ML-инженер
+
+Профиль
+Разрабатываю рекомендательные сервисы и модели прогнозирования. Веду команду от постановки задачи до запуска модели.
+
+Опыт и проекты
+
+Рекомендательные системы
+В проекте «Книжная полка» запустила сервис персональных подборок, сравнила две модели по Recall@10 и подключила API к каталогу.
+
+Прогнозирование
+Построила прогноз заказов на семь дней. Проверила ошибку на последовательных временных интервалах.
+
+Управление командой
+Два года руководила четырьмя инженерами, распределяла задачи и проводила разборы кода.
+
+Внедрение моделей
+Упаковала модель в Docker и вместе с командой вывела сервис в эксплуатацию.
+
+Интеграция сервисов
+Спроектировала API для витрины рекомендаций и описала контракт обмена данными.
+
+Оценка моделей
+Сравнила ранжирование с базовой моделью на отложенной выборке по Recall@10.
+
+Навыки
+Python, SQL, Docker, API, проектирование систем, оценка моделей, руководство командой.&lt;/pre&gt;&lt;/dialog&gt;
 &lt;script&gt;const [roles,db]=[
  {
   &quot;A&quot;: &quot;AI Solutions Architect&quot;,
@@ -1763,9 +1968,10 @@ function render(){
  items=(r===&#x27;AI&#x27;?ai:db).filter(x=&gt;(!only||saved.has(x.i))&amp;&amp;(!s||x.s===s)&amp;&amp;(!f||x.f===f)&amp;&amp;(r===&#x27;AI&#x27;||r===&#x27;all&#x27;||(r===&#x27;none&#x27;?!Object.keys(x.r).length:r in x.r))&amp;&amp;(!t||(t===&#x27;pair&#x27;?x.p.length:t===&#x27;no&#x27;?!x.p.length:topics(x).includes(t)))&amp;&amp;(exact?(miss?x.z:[...x.y,...x.z]).includes(exact):!q||[x.n,x.t,...topics(x),...x.y,...x.z,...x.y.concat(x.z).map(label)].join(&#x27; &#x27;).toLowerCase().includes(q))).sort((a,b)=&gt;Number(!!b.p.length)-Number(!!a.p.length)||b.y.length-a.y.length||a.n.localeCompare(b.n,&#x27;ru&#x27;));
  if(variant===&#x27;B&#x27;)chart(items);
  const n=items.length;page=Math.max(0,Math.min(page,Math.ceil(n/10)-1));
+ $(&#x27;savedCount&#x27;).textContent=saved.size;
  $(&#x27;fav&#x27;).classList.toggle(&#x27;active&#x27;,only);$(&#x27;fav&#x27;).textContent=(only?&#x27;★ Показать все&#x27;:&#x27;☆ Избранное&#x27;)+&#x27; · &#x27;+saved.size;
  $(&#x27;count&#x27;).innerHTML=&#x27;&lt;b&gt;Найдено &#x27;+n+&#x27;&lt;/b&gt; &lt;small&gt; · Сначала вакансии с примерами из резюме&lt;/small&gt;&#x27;;
- $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;button onclick=&quot;openJob(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;Разобрать →&lt;/button&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
+ $(&#x27;list&#x27;).innerHTML=items.slice(page*10,page*10+10).map(x=&gt;&#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc(x.n)+&#x27; · &#x27;+x.s+&#x27; · &#x27;+esc(x.f)+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+jobActions(x)+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;Нет вакансий по выбранным условиям. Измените фильтры или добавьте карточку в избранное.&lt;/p&gt;&#x27;;
  $(&#x27;page&#x27;).textContent=n?(page+1)+&#x27; / &#x27;+Math.ceil(n/10):&#x27;—&#x27;;$(&#x27;prev&#x27;).disabled=!page;$(&#x27;next&#x27;).disabled=(page+1)*10&gt;=n
 }
 function toggle(id){saved.has(id)?saved.delete(id):saved.add(id);render();$(&#x27;save&#x27;).textContent=saved.has(id)?&#x27;★ Убрать из избранного&#x27;:&#x27;☆ В избранное&#x27;}
@@ -1777,6 +1983,16 @@ function openJob(id){
  (x.p.map(([t,a,b])=&gt;&#x27;&lt;h3&gt;&#x27;+esc(t.join(&#x27; · &#x27;))+&#x27;&lt;/h3&gt;&lt;b&gt;Задача работодателя&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(b)+&#x27;&lt;/blockquote&gt;&lt;b&gt;Фрагмент резюме&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(a)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;&#x27;+(Object.keys(x.r).length?&#x27;Пара цитат не найдена.&#x27;:&#x27;Карточка не вошла в ролевой анализ.&#x27;)+&#x27;&lt;/p&gt;&#x27;)+
  (x.y.length?&#x27;&lt;p&gt;&lt;b&gt;Упомянуто в резюме&lt;/b&gt;&lt;br&gt;&#x27;+x.y.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+(x.z.length?&#x27;&lt;p&gt;&lt;b&gt;Уточнить по обязательным требованиям&lt;/b&gt;&lt;br&gt;&#x27;+x.z.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+x.e.map(t=&gt;&#x27;&lt;b&gt;Проверить стаж&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(t)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;p class=&quot;mut&quot;&gt;Сходство задач и упоминание навыка не подтверждают квалификацию. Это вымышленная вакансия.&lt;/p&gt;&#x27;;
  modal.showModal();modal.scrollTop=0
+}
+function openResume(){
+ const resume=$(&#x27;resumeDialog&#x27;),offset=modal.scrollTop;
+ resume.onclose=()=&gt;{if(modal.open)modal.scrollTop=offset};
+ resume.showModal();
+ resume.scrollTop=0
+}
+function jobActions(x){
+ const open=x.u?sourceLink(x,&#x27;Открыть вакансию&#x27;,&#x27;btn primary&#x27;):&#x27;&lt;button class=&quot;primary&quot; value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Открыть · Демо&lt;/button&gt;&#x27;;
+ return &#x27;&lt;span class=&quot;actions&quot;&gt;&lt;button value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Разобрать&lt;/button&gt;&#x27;+open+&#x27;&lt;/span&gt;&#x27;
 }
 function sourceLink(x,caption,style){
  return &#x27;&lt;a class=&quot;&#x27;+style+&#x27;&quot; href=&quot;&#x27;+esc(x.u)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; title=&quot;Открыть на сайте работодателя или площадки в новой вкладке&quot;&gt;&#x27;+esc(caption)+&#x27; ↗&lt;/a&gt;&#x27;
@@ -1827,6 +2043,39 @@ dialog .top{gap:8px;padding:12px 16px}
  dialog .top button,#sourceAction .btn{width:100%;padding:8px 4px;font-size:13px;text-align:center}
 }
 @media print{dialog .top{display:none!important}}
+
+#resumeDialog{width:min(820px,95vw)}
+#resumeDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-family:inherit;padding:20px 26px;margin:0}
+#resumeDialog h2{margin:0;font-size:19px;line-height:1.3}
+body:has(dialog[open]){overflow:hidden}
+body:has(#resumeDialog[open]) #modal{overflow:hidden}
+#modal .top{padding:10px;gap:6px}
+#modal .top button,#modal .top .btn{font-size:13px;padding:9px 10px}
+.row .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.row .actions&gt;*{font-size:13px;padding:8px 10px}
+.B nav button{border:0;background:transparent;color:inherit;text-align:left;padding:12px;font-weight:550}
+.B nav button:hover,.B nav button.active{background:#ffffff20}
+.B header{overflow:auto}
+.A header,.C header{background:var(--bg);position:sticky;top:0;z-index:3}
+.A section,.C section{scroll-margin-top:90px}
+@media(max-width:1000px){
+ .A header,.C header,.B header{position:sticky;top:0;z-index:3;padding:10px;gap:7px}
+ .B nav button{padding:6px}
+ .A header small{display:none}
+ .B section{scroll-margin-top:140px}
+}
+@media(max-width:760px){
+ .row .actions{flex-basis:100%}
+ .row .actions button:last-child{margin-left:0}
+ .A header nav,.C header nav,.B header nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}
+ .A header nav button,.C header nav button{padding:7px}
+ .A header,.C header,.B header{max-height:30vh;overflow:auto}
+ #modal .top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal .top #sourceAction{grid-column:1/-1}
+ #modal .top #sourceAction&gt;*{width:100%;text-align:center}
+ #resumeDialog pre{padding:15px}
+}
+@media print{body:has(#resumeDialog[open]) #modal{display:none!important}body:has(dialog[open]){overflow:visible}}
 [hidden]{display:none!important}body{--ink:#291e32;--bg:#f6f4f8;--a:#70378a;--soft:#ede1f7;--line:#e2dce7;--mut:#665b6e;--card:white;--rad:10px}html{scroll-behavior:auto}header{background:#24212d;color:white;position:sticky;top:0;z-index:5;flex-wrap:nowrap;padding:14px 3%;border:0}header .logo{font-size:23px}header .logo i{color:#ffaf92}nav{gap:7px;overflow:auto;flex-wrap:nowrap}nav button,.print,.ghost{white-space:nowrap;color:white;background:transparent;border-color:transparent;font-weight:600;border-radius:7px}nav button.active,nav button:hover{background:#ecd9ff;color:#422052}.print,.ghost{border-color:#ffffff60}nav b{padding:1px 5px;background:#808e9b33;border-radius:6px}.strip{padding:19px 0}.cover{position:relative;isolation:isolate;overflow:hidden;padding:clamp(26px,3.2vw,46px);margin:0 0 22px;border-radius:12px;background:linear-gradient(110deg,#f5edff,#e2cef6)}.cover h1{font-size:clamp(34px,4.2vw,58px)}.cover p{max-width:57%;margin-bottom:24px}.cover svg{position:absolute;z-index:-1;pointer-events:none;width:40%;height:100%;top:0;right:1%}
 .cover h1{max-width:61%;font-weight:760;letter-spacing:-.05em}
 .cover .btn{background:var(--a);color:white;font-weight:650;border:1px solid var(--a)}
@@ -1845,7 +2094,7 @@ dialog .top{gap:8px;padding:12px 16px}
 @media(max-width:980px){header{flex-wrap:wrap;gap:6px;padding:9px 3%}nav{order:3;flex:1 0 100%;max-width:100%}nav button{padding:9px 11px}.four{grid-template-columns:repeat(2,minmax(0,1fr))}#totals .card:nth-child(-n+2){border-bottom:1px solid var(--line)}.cover{padding:26px}.ghost{margin:8px 0 0}.grid{gap:10px}.card{padding:17px}.print{padding:6px 12px}}
 @media(max-width:760px){.grid,.two,.work{grid-template-columns:1fr}.cover svg{display:none}.cover h1{max-width:none;font-size:clamp(26px,6.6vw,36px)}#totals .card:nth-child(-n+2){border-bottom:1px solid var(--line)}.cover p{max-width:100%}.cover{padding:21px}.four{gap:9px}.four .card{padding:13px}.num{font-size:30px}.strip{gap:3px;padding:12px 0}.strip small{font-size:12px}.row{flex-wrap:wrap;gap:5px}.row&gt;div{flex-basis:73%}.row button:last-child{margin-left:auto}.filterbox{padding:9px}.filters select{flex:1 1 44%;padding:9px}.filters input{flex:1 1 100%}h1{font-size:30px}h2{font-size:24px}.row small{overflow-wrap:anywhere}nav{scrollbar-width:thin}.logo{gap:5px}#storage{display:none}}
 @media print{body{background:white}header,nav,.filters,.pager,button:not(.bar):not(.card),.btn,footer{display:none!important}.card,.row{break-inside:avoid}*{print-color-adjust:exact}body:has(dialog[open]) main{display:none}dialog[open]{position:static;max-height:none;width:100%}}
-&lt;/style&gt;&lt;body&gt;&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;CMI&lt;/div&gt;&lt;nav id=&quot;nav&quot; aria-label=&quot;Разделы&quot;&gt;&lt;button data-v=&quot;home&quot;&gt;Главная&lt;/button&gt;&lt;button data-v=&quot;review&quot;&gt;Обзор&lt;/button&gt;&lt;button data-v=&quot;market&quot;&gt;Аналитика&lt;/button&gt;&lt;button data-v=&quot;jobs&quot;&gt;Отклики&lt;/button&gt;&lt;button data-v=&quot;stars&quot;&gt;Избранное &lt;b id=&quot;num&quot;&gt;0&lt;/b&gt;&lt;/button&gt;&lt;button data-v=&quot;growth&quot;&gt;Развитие&lt;/button&gt;&lt;/nav&gt;&lt;button onclick=&quot;print()&quot; class=&quot;print&quot;&gt;Печать ↗&lt;/button&gt;&lt;/header&gt;
+&lt;/style&gt;&lt;body&gt;&lt;header&gt;&lt;div class=&quot;logo&quot;&gt;&lt;i&gt;&lt;/i&gt;CMI&lt;/div&gt;&lt;nav id=&quot;nav&quot; aria-label=&quot;Разделы&quot;&gt;&lt;button data-v=&quot;home&quot;&gt;Главная&lt;/button&gt;&lt;button data-v=&quot;review&quot;&gt;Обзор&lt;/button&gt;&lt;button data-v=&quot;market&quot;&gt;Аналитика&lt;/button&gt;&lt;button data-v=&quot;jobs&quot;&gt;Отклики&lt;/button&gt;&lt;button data-v=&quot;stars&quot;&gt;Избранное &lt;b id=&quot;num&quot;&gt;0&lt;/b&gt;&lt;/button&gt;&lt;button data-v=&quot;growth&quot;&gt;Развитие&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;/nav&gt;&lt;button onclick=&quot;print()&quot; class=&quot;print&quot;&gt;Печать ↗&lt;/button&gt;&lt;/header&gt;
 &lt;main&gt;&lt;div style=&quot;padding:8px 0;font-size:13px;font-weight:600;color:var(--mut)&quot;&gt;Демо · Резюме и вакансии вымышлены&lt;/div&gt;&lt;div class=&quot;between strip&quot;&gt;&lt;div&gt;&lt;b&gt;Анна&lt;/b&gt;　&lt;span class=&quot;mut&quot;&gt;Демо　/　Демонстрационные данные&lt;/span&gt;&lt;/div&gt;&lt;small id=&quot;storage&quot;&gt;&lt;/small&gt;&lt;/div&gt;
 &lt;section id=&quot;home&quot;&gt;
 &lt;div class=&quot;cover&quot;&gt;
@@ -1883,7 +2132,35 @@ dialog .top{gap:8px;padding:12px 16px}
 &lt;section id=&quot;stars&quot; hidden&gt;&lt;div class=&quot;ey&quot;&gt;Все отмеченные вакансии · независимо от фильтров&lt;/div&gt;&lt;h1&gt;Избранное&lt;/h1&gt;&lt;div class=&quot;card&quot; id=&quot;savedList&quot;&gt;&lt;/div&gt;&lt;button class=&quot;primary&quot; onclick=&quot;jump(&#x27;jobs&#x27;)&quot;&gt;Перейти к откликам →&lt;/button&gt;&lt;/section&gt;
 &lt;section id=&quot;growth&quot; hidden&gt;&lt;div class=&quot;two&quot;&gt;&lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Что уточнить в резюме&lt;/h2&gt;&lt;p&gt;Проверьте, где вы уже решали такие задачи. Нажмите на навык, чтобы прочитать требования и решить, стоит ли его изучать.&lt;/p&gt;&lt;div id=&quot;gaps&quot;&gt;&lt;/div&gt;&lt;small&gt;Число вакансий, где навык требуется и его упоминание не найдено. Отсутствие упоминания не доказывает отсутствие опыта.&lt;/small&gt;&lt;/div&gt;
 &lt;div class=&quot;card&quot;&gt;&lt;h2&gt;Личный план&lt;/h2&gt;&lt;div class=&quot;between&quot;&gt;&lt;b id=&quot;progress&quot;&gt;&lt;/b&gt;&lt;button onclick=&quot;clearSteps()&quot;&gt;Снять отметки&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;track&quot;&gt;&lt;i id=&quot;line&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;div id=&quot;steps&quot;&gt;&lt;/div&gt;&lt;hr&gt;&lt;h3&gt;Практика для AI Lead&lt;/h3&gt;&lt;p&gt;Разберите один проект внедрения. Подготовьте схему архитектуры, пример решения команды и метрику результата. Если нет опыта с AI-агентами, соберите локальный пример с инструментом и тестами ошибок.&lt;/p&gt;&lt;button onclick=&quot;focusSkill(&#x27;ai_agents&#x27;)&quot;&gt;Где нужны AI-агенты?&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;
-&lt;footer class=&quot;between&quot;&gt;&lt;span&gt;Career Market Intelligence　/　Вымышленный пример&lt;/span&gt;&lt;button onclick=&quot;wipe()&quot;&gt;Очистить мои настройки и отметки&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;footer class=&quot;between&quot;&gt;&lt;span&gt;Career Market Intelligence　/　Вымышленный пример&lt;/span&gt;&lt;button onclick=&quot;wipe()&quot;&gt;Очистить мои настройки и отметки&lt;/button&gt;&lt;/footer&gt;&lt;/main&gt;&lt;dialog id=&quot;modal&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;button id=&quot;save&quot;&gt;&lt;/button&gt;&lt;button onclick=&quot;openResume()&quot;&gt;Моё резюме&lt;/button&gt;&lt;span id=&quot;sourceAction&quot;&gt;&lt;/span&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button onclick=&quot;modal.close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;detail&quot;&gt;&lt;/div&gt;&lt;/dialog&gt;
+&lt;dialog id=&quot;resumeDialog&quot; aria-labelledby=&quot;resumeTitle&quot;&gt;&lt;div class=&quot;top between&quot;&gt;&lt;h2 id=&quot;resumeTitle&quot;&gt;Моё резюме&lt;/h2&gt;&lt;button onclick=&quot;print()&quot;&gt;Печать&lt;/button&gt;&lt;button autofocus onclick=&quot;document.getElementById(&#x27;resumeDialog&#x27;).close()&quot;&gt;Закрыть ×&lt;/button&gt;&lt;/div&gt;&lt;pre&gt;Анна · Демонстрационное резюме
+AI Engineering Lead / ML-инженер
+
+Профиль
+Разрабатываю рекомендательные сервисы и модели прогнозирования. Веду команду от постановки задачи до запуска модели.
+
+Опыт и проекты
+
+Рекомендательные системы
+В проекте «Книжная полка» запустила сервис персональных подборок, сравнила две модели по Recall@10 и подключила API к каталогу.
+
+Прогнозирование
+Построила прогноз заказов на семь дней. Проверила ошибку на последовательных временных интервалах.
+
+Управление командой
+Два года руководила четырьмя инженерами, распределяла задачи и проводила разборы кода.
+
+Внедрение моделей
+Упаковала модель в Docker и вместе с командой вывела сервис в эксплуатацию.
+
+Интеграция сервисов
+Спроектировала API для витрины рекомендаций и описала контракт обмена данными.
+
+Оценка моделей
+Сравнила ранжирование с базовой моделью на отложенной выборке по Recall@10.
+
+Навыки
+Python, SQL, Docker, API, проектирование систем, оценка моделей, руководство командой.&lt;/pre&gt;&lt;/dialog&gt;
 
 &lt;script&gt;const [roles,db]=[
  {
@@ -2381,6 +2658,16 @@ function openJob(id){
  (x.y.length?&#x27;&lt;p&gt;&lt;b&gt;Упомянуто в резюме&lt;/b&gt;&lt;br&gt;&#x27;+x.y.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+(x.z.length?&#x27;&lt;p&gt;&lt;b&gt;Уточнить по обязательным требованиям&lt;/b&gt;&lt;br&gt;&#x27;+x.z.map(k=&gt;tag(label(k))).join(&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;:&#x27;&#x27;)+x.e.map(t=&gt;&#x27;&lt;b&gt;Проверить стаж&lt;/b&gt;&lt;blockquote&gt;&#x27;+esc(t)+&#x27;&lt;/blockquote&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;p class=&quot;mut&quot;&gt;Сходство задач и упоминание навыка не подтверждают квалификацию. Это вымышленная вакансия.&lt;/p&gt;&#x27;;
  modal.showModal();modal.scrollTop=0
 }
+function openResume(){
+ const resume=$(&#x27;resumeDialog&#x27;),offset=modal.scrollTop;
+ resume.onclose=()=&gt;{if(modal.open)modal.scrollTop=offset};
+ resume.showModal();
+ resume.scrollTop=0
+}
+function jobActions(x){
+ const open=x.u?sourceLink(x,&#x27;Открыть вакансию&#x27;,&#x27;btn primary&#x27;):&#x27;&lt;button class=&quot;primary&quot; value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Открыть · Демо&lt;/button&gt;&#x27;;
+ return &#x27;&lt;span class=&quot;actions&quot;&gt;&lt;button value=&quot;&#x27;+esc(x.i)+&#x27;&quot; onclick=&quot;openJob(this.value)&quot;&gt;Разобрать&lt;/button&gt;&#x27;+open+&#x27;&lt;/span&gt;&#x27;
+}
 function sourceLink(x,caption,style){
  return &#x27;&lt;a class=&quot;&#x27;+style+&#x27;&quot; href=&quot;&#x27;+esc(x.u)+&#x27;&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; title=&quot;Открыть на сайте работодателя или площадки в новой вкладке&quot;&gt;&#x27;+esc(caption)+&#x27; ↗&lt;/a&gt;&#x27;
 }
@@ -2390,7 +2677,7 @@ function jobTitle(x,inside=false){
  return &#x27;&lt;button class=&quot;job-title&quot; onclick=&quot;openJob(this.value)&quot; value=&quot;&#x27;+esc(x.i)+&#x27;&quot; title=&quot;Открыть демонстрационную карточку&quot;&gt;&#x27;+esc(x.t)+&#x27; →&lt;/button&gt;&#x27;
 }
 
-const key=&#x27;cmi.public.demo.v1&#x27;,pages=[&#x27;home&#x27;,&#x27;review&#x27;,&#x27;market&#x27;,&#x27;jobs&#x27;,&#x27;stars&#x27;,&#x27;growth&#x27;],titles={jobs:&#x27;Отклики&#x27;,market:&#x27;Аналитика&#x27;,growth:&#x27;Развитие&#x27;},buttons=[...$(&#x27;nav&#x27;).querySelectorAll(&#x27;button&#x27;)],steps=[&#x27;Выбрать три вакансии и сохранить их в избранное.&#x27;,&#x27;Подобрать для каждой один проект и выделить личный вклад.&#x27;,&#x27;Уточнить сроки руководства и привести проверяемый результат.&#x27;,&#x27;Проверить спорные требования по оригиналу вакансии.&#x27;,&#x27;Выбрать повторяющийся пробел и запланировать практическую задачу.&#x27;];
+const key=&#x27;cmi.public.demo.v1&#x27;,pages=[&#x27;home&#x27;,&#x27;review&#x27;,&#x27;market&#x27;,&#x27;jobs&#x27;,&#x27;stars&#x27;,&#x27;growth&#x27;],titles={jobs:&#x27;Отклики&#x27;,market:&#x27;Аналитика&#x27;,growth:&#x27;Развитие&#x27;},buttons=[...$(&#x27;nav&#x27;).querySelectorAll(&#x27;button[data-v]&#x27;)],steps=[&#x27;Выбрать три вакансии и сохранить их в избранное.&#x27;,&#x27;Подобрать для каждой один проект и выделить личный вклад.&#x27;,&#x27;Уточнить сроки руководства и привести проверяемый результат.&#x27;,&#x27;Проверить спорные требования по оригиналу вакансии.&#x27;,&#x27;Выбрать повторяющийся пробел и запланировать практическую задачу.&#x27;];
 let page=0,view=&#x27;home&#x27;,current=&#x27;&#x27;,items=[],miss=false,exact=&#x27;&#x27;,need=false,pos={},checks=new Set,undo=false;
 const fmt=n=&gt;n.toLocaleString(&#x27;ru-RU&#x27;),salary=x=&gt;{if(!x.pay)return &#x27;&#x27;;const [a,b,g]=x.pay;return (a&amp;&amp;b?fmt(a)+&#x27;–&#x27;+fmt(b):a?&#x27;от &#x27;+fmt(a):&#x27;до &#x27;+fmt(b))+&#x27; ₽ &#x27;+(g===&#x27;net&#x27;?&#x27;на руки&#x27;:&#x27;до налогов&#x27;)};
 function remember(){
@@ -2420,7 +2707,7 @@ function changed(){page=0;for(const k in titles)pos[k]=0}
 function pick(r=&#x27;AI&#x27;,t=&#x27;&#x27;){reset();$(&#x27;role&#x27;).value=r;$(&#x27;topic&#x27;).value=t;jump(&#x27;jobs&#x27;,true)}
 function focusSkill(k,missing=true){need=missing;exact=k;$(&#x27;q&#x27;).value=label(k);changed();jump(&#x27;jobs&#x27;,true)}
 function skillMode(v){miss=v;render()}
-function row(x){return &#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc([x.n,x.s,x.region,x.f,salary(x)].filter(Boolean).join(&#x27; · &#x27;))+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;button onclick=&quot;openJob(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;Разобрать →&lt;/button&gt;&lt;/div&gt;&#x27;}
+function row(x){return &#x27;&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;star&quot; aria-label=&quot;Избранное&quot; aria-pressed=&quot;&#x27;+saved.has(x.i)+&#x27;&quot; onclick=&quot;toggle(\&#x27;&#x27;+x.i+&#x27;\&#x27;)&quot;&gt;&#x27;+(saved.has(x.i)?&#x27;★&#x27;:&#x27;☆&#x27;)+&#x27;&lt;/button&gt;&lt;div&gt;&lt;strong&gt;&#x27;+jobTitle(x)+&#x27;&lt;/strong&gt;&lt;small&gt;&#x27;+esc([x.n,x.s,x.region,x.f,salary(x)].filter(Boolean).join(&#x27; · &#x27;))+&#x27;&lt;/small&gt;&#x27;+topics(x).map(tag).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+jobActions(x)+&#x27;&lt;/div&gt;&#x27;}
 function toggle(id){saved.has(id)?saved.delete(id):saved.add(id);render();$(&#x27;save&#x27;).textContent=saved.has(id)?&#x27;★ Убрать из избранного&#x27;:&#x27;☆ В избранное&#x27;}
 function chart(xs){
  const n=xs.length,b=xs.filter(x=&gt;x.p.length).length;
