@@ -1,4 +1,4 @@
-name: Publish report and concept
+name: Publish CMI product guide
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/pages.yml'
       - 'examples/reports/*.html'
+      - 'docs/product.html'
+      - 'docs/market-overview.svg'
       - 'docs/concept/*.html'
   workflow_dispatch:
 
@@ -43,7 +45,10 @@ jobs:
             test ! -L "$reports/$file"
             install -m 0644 "$reports/$file" "$site/$reports/$file"
           done
-          install -m 0644 "$site/$reports/Compare.html" "$site/index.html"
+          test ! -L docs/product.html
+          test ! -L docs/market-overview.svg
+          install -m 0644 docs/product.html "$site/index.html"
+          install -m 0644 docs/market-overview.svg "$site/market-overview.svg"
           concept=docs/concept
           concepts=(
             00_product_overview.html

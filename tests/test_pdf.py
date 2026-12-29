@@ -81,6 +81,66 @@ class PDFTests(unittest.TestCase):
                                (ref.canonical_id, ref.version)).fetchone()[0]
         return Vacancy.model_validate_json(raw)
 
+    def test_printed_card_pay_date_and_multiline_terms(self):
+        from career_market_intelligence.sources.registry import NAMES
+        from career_market_intelligence.profile.priority import _tenure
+        page = ("Вакансия Инженер в Уфе, работа в компании Тест\n"
+                "Опубликована 21.12.2026· Сейчас смотрят 2 человека\n"
+                "150 000 – 200 000 ₽ за месяц, до вычета налогов · Выплаты дважды\n"
+                "Где работать Уфа · улица\nГрафик Полная занятость · График 5/2\n"
+                "Условия Опыт 3–6 лет · Работа на месте работодателя,\nудалённо, гибрид\n"
+                "Обязанности\nдо 900 000 ₽ за месяц, на руки")
+        adapter = PDFFileAdapter.from_entries(self.root, NAMES["hh"], [self.entry(title="Senior Developer")])
+        adapter.reader = lambda raw: PDFText("fixture",1,(page,),plain_characters=200)
+        result = adapter.page(0,1).rows[0].load().payload
+        self.assertEqual((result["salary_min"],result["salary_max"],result["gross_net"]),(150000,200000,"gross"))
+        self.assertEqual(result["published_date"],"2026-12-21")
+        self.assertIsNone(result["published_at"])
+        self.assertEqual(result["salary_period"],"month")
+        self.assertEqual(result["employment_type"],"Полная занятость")
+        self.assertEqual(result["grade"],"Senior")
+        self.assertEqual(result["work_format"],"Работа на месте работодателя, удалённо, гибрид")
+        self.assertEqual(_tenure(result["experience"],3)[1],"band_met")
+        self.assertEqual(_tenure("От 1 года до 3 лет",1)[1],"band_met")
+        self.assertEqual(_tenure("Опыт не требуется",None)[1],"no_minimum")
+
+    def test_salary_period_and_card_boundaries(self):
+        from career_market_intelligence.sources.card_metadata import hh_fields, habr_fields, dream_fields
+        from career_market_intelligence.profile.matching import constraint_result
+        from career_market_intelligence.profile.models import PreferenceConstraint
+        from types import SimpleNamespace
+        fields = hh_fields("до 4 000 ₽ за час, на руки\nГде работать Уфа", "Junior / Senior")
+        self.assertNotIn("grade",fields)
+        self.assertIsNone(fields["salary_min"])
+        self.assertEqual(fields["salary_max"],4000)
+        pref = PreferenceConstraint(field="salary",currency="RUB",gross_net="net",salary_floor=90000)
+        self.assertEqual(constraint_result(pref,SimpleNamespace(payload=SimpleNamespace(**fields)),None)["status"],"unknown")
+        self.assertFalse(hh_fields("Требования\nОпубликована 02.04.2026\nГрафик Полная занятость", "QA"))
+        h = habr_fields("Зарплата не указана\nПохожие специалисты получают 50 000 - 90 000 ₽\n"
+                        "Требования\nИнженер Senior Linux\nУсловия\nМожно удалённо Москва\nОткликнуться")
+        self.assertEqual(h,{"grade":"Senior","work_format":"Можно удалённо"})
+        dj = dream_fields("Инженер\nот 40 000 ₽\nОт 3 до 6 лет\nПолная\nОписание вакансии\n"
+                          "Отзывы\nдо 800 000 ₽", "Инженер")
+        self.assertEqual(dj["salary_min"],40000)
+        self.assertEqual(dj["salary_period"],"unknown")
+        self.assertEqual(dj["experience"],"От 3 до 6 лет")
+        self.assertEqual(dj["employment_type"],"Полная занятость")
+
+    def test_page_recovery_requires_all_characters_and_matching_id(self):
+        from career_market_intelligence.sources.pdf_reader import _recover_page
+        from career_market_intelligence.sources.card_metadata import only_print_margins
+        header = "22.12.2026, 12:00 Вакансия Инженер"
+        footer = "https://hh.ru/vacancy/123456 1/1"
+        layout = header+"\n"+footer
+        plain = "Текст на странице\n"+layout
+        self.assertTrue(only_print_margins([layout]))
+        self.assertFalse(only_print_margins([plain]))
+        self.assertEqual(_recover_page(layout,plain,True),header+"\nТекст на странице\n"+footer)
+        self.assertIsNone(_recover_page(layout,plain.replace("123456","654321"),True))
+        self.assertIsNone(_recover_page(layout,plain.replace("Инженер","Программист"),True))
+        self.assertIsNone(_recover_page(layout,layout,True))
+        self.assertEqual(_recover_page(layout,layout,False),layout)
+
     def test_real_parser_page_offsets_and_layout(self):
         run = self.run_import([self.entry()])
         self.assertEqual(run.counts.stored, 1, run.errors)

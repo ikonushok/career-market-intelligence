@@ -15,7 +15,7 @@ from ..sources.adapters import SourceError
 from ..sources.pdf_corpus import read_stable_pdf
 from ..sources.pdf_reader import read_pdf
 
-NAMES = {"hh": "hh_offline_personal", "habr_career": "habr_offline_personal"}
+from ..sources.registry import NAMES, EXTERNAL, BY_NAMESPACE, external_path
 FIELDS = "source source_id url title company location work_conditions pdf_relative pages characters sha256".split()
 PENDING = ".finalize.json"
 
@@ -58,6 +58,10 @@ def registry(raw):
                 and len(path.parts) >= 2 and path.parts[0] == "pdf"
                 and ".." not in path.parts and path.as_posix() == row["pdf_relative"]
                 and path.suffix.lower() == ".pdf", "registry_conflict")
+        if key[0] in EXTERNAL:
+            url, identity = EXTERNAL[key[0]].canonical(row["url"])
+            require(identity == key[1] and row["pdf_relative"] == external_path(*key),
+                    "external_registry_identity_invalid")
         seen.add(row["sha256"])
         result[key] = row
     return result
@@ -72,7 +76,7 @@ def registry_fields(payload):
         "company": payload.get("company") or "",
         "location": payload.get("region") or "",
         "work_conditions": (meta or {}).get("work_conditions") or "",
-        "pages": len(document["page_spans"]),
+        "pages": (document.get("external") or {}).get("pages_total", len(document["page_spans"])),
         "characters": meta["characters"] if meta else None,
     }
 
@@ -86,7 +90,7 @@ def missing_metadata(rows):
     return dict(counts)
 
 
-def database(data, *, metadata=None, immutable=False):
+def database(data, *, metadata=None, payloads=None, all_hashes=None, immutable=False):
     records = {}
     uri = (data / "market.sqlite3").absolute().as_uri() + "?mode=ro"
     if immutable:
@@ -102,15 +106,32 @@ def database(data, *, metadata=None, immutable=False):
                     and cid == v.canonical_id == digest([source, v.source_id]) and v.version == version
                     and v.content_hash == h == v.payload.content_hash() and v.payload.document,
                     "market_record_invalid")
+            logical = BY_NAMESPACE[source]
+            external = v.payload.document.external
+            if logical in EXTERNAL:
+                url, identity = EXTERNAL[logical].canonical(v.payload.source_url)
+                require(external and v.payload.document.registry
+                        and external.source == logical and external.source_url == url
+                        and external.pages_total >= len(v.payload.document.page_spans)
+                        and v.source_id == identity and external.acceptance_sha256 == v.payload.document.raw_sha256,
+                        "external_market_identity_invalid")
+            else:
+                require(external is None, "external_market_identity_invalid")
+            if all_hashes is not None:
+                all_hashes.add(v.payload.document.raw_sha256)
+            if payloads is not None:
+                payloads[source, v.source_id] = v.payload
             records[source, v.source_id] = v.payload.document.raw_sha256
             if metadata is not None:
                 metadata[source, v.source_id] = registry_fields(v.payload.model_dump(mode="json"))
+                if logical in EXTERNAL:
+                    metadata[source, v.source_id]["url"] = url
     return records
 
 
-def verify(data, *, staged=None):
+def verify(data, *, staged=None, immutable=False):
     """Only a matching recovery plan may account for extra on-disk files or committed rows."""
-    return verify_with_ids(data, staged=staged)[0]
+    return verify_with_ids(data, staged=staged, immutable=immutable)[0]
 
 
 def verify_with_ids(data, *, staged=None, immutable=False):
@@ -151,7 +172,8 @@ def verify_with_ids(data, *, staged=None, immutable=False):
                                              for k in ("characters", "pages")), "registry_metadata_invalid")
         h = market.pop((NAMES[source], identity), None)
         if h is None:
-            require(read_pdf(read_stable_pdf(corpus / row["pdf_relative"])).error == "pdf_partial_text",
+            require(source not in EXTERNAL, "external_market_missing_record")
+            require(read_pdf(read_stable_pdf(corpus / row["pdf_relative"]), legacy_layout=True).error == "pdf_partial_text",
                     "market_missing_record")
             missing += 1
         else:
@@ -165,7 +187,9 @@ def verify_with_ids(data, *, staged=None, immutable=False):
             else:
                 legacy += 1
     for (source, identity), h in market.items():
-        require(source == NAMES["hh"] and staged.get(f"pdf/hh/{identity}.pdf") == h, "market_extra_record")
+        logical = BY_NAMESPACE[source]
+        require(logical != "habr_career" and staged.get(external_path(logical, identity)) == h,
+                "market_extra_record")
     return {"verified": True, "pdf": len(rows), "vacancies": len(rows) - missing,
             "pdf_partial_text": missing, "integrity": "ok",
             "metadata": {"compared": compared, "legacy": legacy,

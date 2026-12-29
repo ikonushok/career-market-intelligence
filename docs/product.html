@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Срез вакансий ИИ и ИБ, сравнение резюме с требованиями и разбор позиций на вашем компьютере.">
+<title>CMI · Career Market Intelligence для соискателей</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#112f36;background:#f4f8f6;font:17px/1.55 system-ui,sans-serif}
+main,header,footer{margin:auto;width:min(1160px,91%)}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #c9dbd8}header strong{color:#046b60}
+a{color:#02675e;text-underline-offset:4px}a:hover{color:#102f36}a:focus-visible,summary:focus-visible{outline:3px solid #2376ab;outline-offset:5px}
+h1,h2,h3{line-height:1.13;margin:0 0 16px;letter-spacing:-.03em}h1{font-size:clamp(34px,4.7vw,61px);max-width:900px}
+h2{font-size:clamp(24px,3vw,34px)}h3{font-size:21px}p{margin:0 0 1em;color:#3d5a5f;max-width:740px}
+.hero{padding:56px 0 34px}.hero p{font-size:20px}.hero nav{justify-content:flex-start}
+.action{display:inline-block;padding:13px 20px;background:#046b60;color:white;border-radius:10px;font-weight:650;text-decoration:none}.action:hover{background:#004b44;color:white}
+figure{margin:0 0 42px}img{display:block;width:100%;height:auto;border-radius:15px;border:1px solid #d5e5e1}
+figcaption{font-size:14px;color:#496369;margin-top:8px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:10px 0 40px}
+article{background:white;border:1px solid #d4e4e0;border-radius:15px;padding:22px}
+article b{display:block;color:#03685c;font-size:15px;margin-bottom:16px}article p:last-child{margin:0}
+details{padding:16px 0;border-bottom:1px solid #c9dbd8}summary{cursor:pointer;font-weight:650;color:#035f57}details p{margin:10px 0 0}
+footer{padding:34px 0;font-size:15px}code{overflow-wrap:anywhere}
+@media(max-width:800px){.steps{grid-template-columns:1fr}.hero{padding:32px 0 20px}header{font-size:15px}.hero p{font-size:17px}nav{gap:12px}}
+</style>
+</head>
+<body>
+<header><strong>CMI &nbsp; / &nbsp; Career Market Intelligence</strong><nav><a href="#install">Установка</a><a href="https://github.com/ikonushok/career-market-intelligence">GitHub</a></nav></header>
+<main>
+<section class="hero">
+<h1>Какие навыки нужны для работы и что видно из вашего резюме?</h1>
+<p>Выберите профессию и изучите требования работодателей. Если добавите резюме, CMI покажет совпадения и поможет выбрать позиции для разбора. Анализ работает на вашем компьютере.</p>
+<nav><a class="action" href="https://github.com/ikonushok/career-market-intelligence/releases/tag/v0.1.0rc7">Скачать CMI 0.1.0rc7</a><a href="https://github.com/ikonushok/career-market-intelligence/blob/main/scripts/pilot/README.md">Руководство соискателя</a></nav>
+</section>
+<figure><a href="market-overview.svg" aria-label="Открыть иллюстрацию крупнее"><img src="market-overview.svg" width="1160" height="498" alt="В срезе AI Solutions Architect для 99 из 198 позиций обязателен Python, в 107 указан стаж 3–6 лет."></a>
+<figcaption>Срез на 29.12.2026 · 1 669 позиций · 8 направлений ИИ и ИБ. Нажмите на иллюстрацию, чтобы увеличить.</figcaption></figure>
+<section aria-label="Путь соискателя" class="steps">
+<article><b>01 &nbsp; Рынок</b><h3>Оцените спрос</h3><p>Для роли AI Solutions Architect Python обязателен в 99 из 198 вакансий (50%). Посмотрите, какие навыки встречаются вместе и какой стаж нужен. Для этого резюме не требуется.</p></article>
+<article><b>02 &nbsp; Резюме</b><h3>Разберите совпадения</h3><p>Если в тексте есть 4 из 5 обязательных навыков, сходство составит 80%. Откройте позицию и проверьте цитаты. Этот процент не предсказывает решение работодателя.</p></article>
+<article><b>03 &nbsp; Отклик</b><h3>Проверьте вакансию</h3><p>Сравните две версии резюме, сохраните результат в PDF. В комплекте со ссылками нажмите название площадки и проверьте актуальные условия у источника.</p></article>
+</section>
+<section id="install"><h2>Как начать</h2>
+<details open><summary>Какой файл скачать?</summary><p>На <a href="https://github.com/ikonushok/career-market-intelligence/releases/tag/v0.1.0rc7">странице версии</a> для Mac с Apple Silicon выберите DMG, скопируйте папку CMI и откройте «Открыть CMI.command». Сборка не прошла нотариальное заверение Apple. Для Windows, Linux и macOS с Python 3.11–3.14 распакуйте <code>CMI-0.1.0rc7-colleagues.zip</code>. Первая установка зависимостей потребует интернета.</p></details>
+<details><summary>Нужна ли мне модель или база автора?</summary><p>В установщике уже есть готовые признаки. Для анализа снимка достаточно выбрать профессию. Для своих вакансий доступны встроенные правила и дополнительная модель Q5.2. Подключаться к компьютеру автора не нужно.</p></details>
+<details><summary>Куда попадает резюме?</summary><p>Резюме обрабатывает локальное приложение. Эта страница не принимает документы. Проверьте личные отчёты перед отправкой другим людям. После работы нажмите «Завершить сеанс».</p></details>
+<details><summary>Какие вакансии открыты сейчас?</summary><p>Снимок отражает собранные объявления на дату среза. Статус вакансий меняется. Перейдите к источнику — <a href="https://hh.ru/">hh.ru</a>, <a href="https://career.habr.com/">Хабр Карьера</a> или <a href="https://dreamjob.ru/">Dream Job</a>. Некоторые объявления уже могут быть в архиве.</p></details>
+</section>
+</main>
+<footer><span>Open Source, Local First, Free for Everyone</span><a href="https://github.com/ikonushok/career-market-intelligence/issues">Сообщить об ошибке без личных данных</a></footer>
+</body></html>

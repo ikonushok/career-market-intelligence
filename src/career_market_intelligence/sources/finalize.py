@@ -118,9 +118,41 @@ def collection_token(con, root, data, rows):
     return digest([nonce, str(root.resolve()), str(data.resolve()), [dict(r) for r in rows]])
 
 
-def finalize(root, data, limit, apply):
-    result = _finalize(root, data, limit, apply)
+def finalize(root, data, limit, apply, *, auto_archive=True, downloads=None):
+    """Commit first. Archiving, a read-only download preview and audit follow outside the transaction."""
+    from . import collection_archive as history
+
+    root, data = root.absolute(), data.absolute()
+    eligible = ((root.parent == data and root.name.startswith("collection-")) or
+                root.parent == data / "collections/active")
+    saved = data / "collections/history" / root.name
+    enabled = auto_archive and eligible
+    if eligible and os.path.lexists(saved):
+        require(enabled, "archive_name_in_use")
+        # A previous invocation may have retired part or all of the working directory.
+        archived = history.archive(root, data, 1000, apply, finalized_limit=limit)
+        result = dict(state="verified", accepted=archived["accepted"], inserted=0, to_import=0,
+                      mode="apply" if apply else "dry-run", archive=archived)
+    else:
+        result = _finalize(root, data, limit, apply)
+        if not enabled:
+            result["archive"] = {"state": "retained" if eligible else "outside_layout"}
+        elif not apply:
+            result["archive"] = {"state": "planned"}
+        else:
+            try:
+                result["archive"] = history.archive(root, data, 1000, True, finalized_limit=limit)
+            except Exception as exc:
+                result["archive"] = {"state": "pending", "error": exc.code if isinstance(exc, SourceError)
+                                     else "archive_failed"}
     if apply and result["state"] == "verified":
+        if result["archive"]["state"] == "archived" and downloads is not None:
+            try:
+                from .deferred import history_downloads
+                result["cleanup"] = history_downloads(data, downloads, root.name, 1000, False)
+            except Exception as exc:
+                result["cleanup"] = {"state": "unavailable", "removed": 0,
+                                     "error": exc.code if isinstance(exc, SourceError) else "preview_failed"}
         # Both locks and the transaction have been released. A diagnostic failure
         # must never make the caller retry an already committed import.
         try:

@@ -7,9 +7,22 @@ from career_market_intelligence.sources.collection_policy import CardPolicy
 
 def register(commands, positive):
     corpus = commands.add_parser("corpus", help="check the private market corpus")
-    verify = corpus.add_subparsers(dest="corpus_action", required=True).add_parser("verify")
+    corpus_actions = corpus.add_subparsers(dest="corpus_action", required=True)
+    verify = corpus_actions.add_parser("verify")
     verify.add_argument("--data", type=Path, default=Path("data"))
     verify.add_argument("--confirm-authorized", action="store_true", required=True)
+    external = corpus_actions.add_parser("import-external", help="accept reviewed local external card PDFs")
+    external.add_argument("manifest", type=Path)
+    external.add_argument("--permissions", type=Path, required=True)
+    external.add_argument("--data", type=Path, default=Path("data"))
+    external.add_argument("--limit", type=positive, default=3)
+    external.add_argument("--confirm-authorized", action="store_true", required=True)
+    external.add_argument("--confirm-selection")
+    external.add_argument("--published-from")
+    external.add_argument("--published-to")
+    mode = external.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--dry-run", action="store_true")
     parser = commands.add_parser("collection", help="private resumable PDF collection queue")
     actions = parser.add_subparsers(dest="collection_action", required=True)
 
@@ -23,6 +36,8 @@ def register(commands, positive):
 
     finalize = action("finalize", "verify and commit accepted HH cards to the existing market")
     finalize.add_argument("--data", type=Path, default=Path("data"))
+    finalize.add_argument("--keep-queue", action="store_true", help="retain the verified queue for a legacy consumer")
+    finalize.add_argument("--downloads", type=Path, help="preview copies here after archive (default ~/Downloads)")
     downloads = action("ingest-downloads", "move named PDFs for active IDs to the private cards folder")
     downloads.add_argument("--downloads", type=Path, required=True)
     downloads.add_argument("--file", type=Path, action="append", required=True, help="PDF basename, repeatable")
@@ -35,7 +50,10 @@ def register(commands, positive):
     reuse.add_argument("--id", action="append", required=True)
     cleanup = action("cleanup-downloads", "verify explicitly named duplicate PDFs", with_run=False)
     cleanup.add_argument("--downloads", type=Path, required=True)
-    cleanup.add_argument("--match", nargs=2, metavar=("NAME", "SHA256"), action="append", required=True)
+    selection = cleanup.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--match", nargs=2, metavar=("NAME", "SHA256"), action="append")
+    selection.add_argument("--history", help="preview copies for one archived queue name")
+    cleanup.add_argument("--selection", help="exact preview fingerprint, mandatory for --history --apply")
     for command in (archive, pending, reuse, cleanup):
         command.add_argument("--data", type=Path, default=Path("data"))
     for command in (finalize, downloads, archive, reuse, cleanup):
@@ -92,6 +110,10 @@ def register(commands, positive):
 
 def run(args):
     if args.command == "corpus":
+        if args.corpus_action == "import-external":
+            from ..sources.external_import import import_external
+            return import_external(args.manifest, args.permissions, args.data, args.limit, args.apply,
+                                   args.confirm_selection, args.published_from, args.published_to)
         from ..storage.corpus import verify
         return verify(args.data)
     name = args.collection_action
@@ -99,7 +121,12 @@ def run(args):
         from ..sources.deferred import deferred
         return deferred(args.data, args.role, args.limit)
     if name == "cleanup-downloads":
-        from ..sources.deferred import cleanup_downloads
+        from ..sources.deferred import cleanup_downloads, history_downloads
+        if args.history is not None:
+            return history_downloads(args.data, args.downloads, args.history, args.limit, args.apply, args.selection)
+        if args.selection is not None:
+            from ..sources.adapters import SourceError
+            raise SourceError("selection_requires_history")
         return cleanup_downloads(args.data, args.downloads, args.match, args.limit, args.apply)
     root = args.run
     if name == "archive":
@@ -110,7 +137,8 @@ def run(args):
         return reuse(root, args.data, args.role, args.id, args.limit, args.apply)
     if name == "finalize":
         from ..sources.finalize import finalize
-        return finalize(root, args.data, args.limit, args.apply)
+        return finalize(root, args.data, args.limit, args.apply, auto_archive=not args.keep_queue,
+                        downloads=args.downloads or Path.home() / "Downloads")
     if name == "ingest-downloads":
         from ..sources.transfers import downloads
         return downloads(root, args.downloads, args.file, args.limit, args.apply)

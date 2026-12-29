@@ -8,6 +8,8 @@ from __future__ import annotations
 import io
 import json
 import logging
+import re
+from collections import Counter
 import os
 import subprocess
 import sys
@@ -32,10 +34,12 @@ class PDFText:
     error: str | None = None
     plain_characters: int | None = None
     pdf_title: str | None = None
+    recovered_pages: tuple[int, ...] = ()
 
     @property
     def fingerprint(self) -> str:
-        return digest([self.parser, NORMALIZATION_VERSION, "layout", MAX_BYTES,
+        method = ["hh-plain-recovery-v1", *self.recovered_pages] if self.recovered_pages else "layout"
+        return digest([self.parser, NORMALIZATION_VERSION, method, MAX_BYTES,
                        MAX_PAGES, MAX_CHARS, TIMEOUT])
 
 
@@ -53,16 +57,19 @@ def normalize_page(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.split("\n")).strip()
 
 
-def read_pdf(raw: bytes, *, registry: bool = False) -> PDFText:
+def read_pdf(raw: bytes, *, registry: bool = False, legacy_layout: bool = False) -> PDFText:
     parser = parser_version()
     if parser is None:
         return PDFText("unavailable", None, (), "pdf_dependency_missing")
     if len(raw) > MAX_BYTES:
         return PDFText(parser, None, (), "pdf_file_limit")
     try:
+        frozen = getattr(sys, "frozen", False)
+        command = [sys.executable, "--cmi-pdf-worker"] if frozen else [sys.executable, "-I", "-B", "-m", __name__]
         result = subprocess.run(
-            [sys.executable, "-I", "-B", "-m", __name__] + (["--registry"] if registry else []), input=raw,
-            env={"PATH": os.defpath, "PYTHONUTF8": "1"},
+            command + (["--registry"] if registry else []) +
+            (["--legacy-layout"] if legacy_layout else []), input=raw,
+            env=None if frozen else {"PATH": os.defpath, "PYTHONUTF8": "1"},
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=TIMEOUT,
             check=False,
         )
@@ -70,14 +77,35 @@ def read_pdf(raw: bytes, *, registry: bool = False) -> PDFText:
             return PDFText(parser, None, (), "pdf_parser_failure")
         parsed = json.loads(result.stdout)
         return PDFText(parser, parsed["total"], tuple(parsed["pages"]), parsed["error"],
-                       parsed.get("plain_characters"), parsed.get("pdf_title"))
+                       parsed.get("plain_characters"), parsed.get("pdf_title"), tuple(parsed.get("recovered_pages", [])))
     except subprocess.TimeoutExpired:
         return PDFText(parser, None, (), "pdf_timeout")
     except (OSError, ValueError, KeyError, TypeError):
         return PDFText(parser, None, (), "pdf_parser_failure")
 
 
-def _worker(raw: bytes, *, registry: bool = False) -> dict:
+_HH_CARD = re.compile(r"https://(?:[\w.-]+\.)?hh\.ru/vacancy/(\d+)\b")
+_ROTATED = "Rotated text discovered. Output will be incomplete."
+
+
+def _recover_page(layout, plain, rotated):
+    """Use one full text layer per page, never concatenate two renderings."""
+    before, after = "".join(layout.split()), "".join(plain.split())
+    if not rotated and len(after) == len(before):
+        return layout
+    if not before or len(after) <= len(before) or not Counter(before) <= Counter(after):
+        return None
+    ids = set(_HH_CARD.findall(layout))
+    if len(ids) != 1 or ids != set(_HH_CARD.findall(plain)):
+        return None
+    # In plain order Chrome emits the running page title immediately before the URL.
+    header = re.search(r"(?m)^(\d{2}\.\d{2}\.\d{4},\s*\d{1,2}:\d{2}\s*Вакансия [^\n]+)\n(?=https://)", plain)
+    if header and header.start():
+        return header[1] + "\n" + plain[:header.start()] + plain[header.end():]
+    return plain
+
+
+def _worker(raw: bytes, *, registry: bool = False, legacy_layout: bool = False) -> dict:
     from pypdf import PdfReader
 
     total = None
@@ -88,8 +116,13 @@ def _worker(raw: bytes, *, registry: bool = False) -> dict:
     # Treat warnings as uncertain, not as a successful full document.
     class WarningCounter(logging.Handler):
         warned = False
+        rotated = False
+
         def emit(self, record):
-            self.warned = True
+            if record.levelno == logging.WARNING and record.getMessage() == _ROTATED:
+                self.rotated = True
+            else:
+                self.warned = True
 
     logger = logging.getLogger("pypdf")
     handler = WarningCounter(level=logging.WARNING)
@@ -109,33 +142,56 @@ def _worker(raw: bytes, *, registry: bool = False) -> dict:
                     error = "pdf_page_limit" if total else "pdf_empty_document"
                 else:
                     chars = 0
-                    for page in reader.pages:
+                    rotated = set()
+                    for index, page in enumerate(reader.pages):
+                        handler.rotated = False
                         text = normalize_page(page.extract_text(extraction_mode="layout") or "")
+                        if handler.rotated:
+                            rotated.add(index)
                         chars += len(text) + 2
                         if chars > MAX_CHARS:
                             error = "pdf_text_limit"
                             break
                         pages.append(text)
-                    if error is None and (handler.warned or any(not p for p in pages)):
+                    recover = (not legacy_layout and pages and _HH_CARD.search(pages[0])
+                               and re.match(r"^(?:\d{2}\.\d{2}\.\d{4},\s*(?:\d{1,2}:\d{2}\s*)?)?Вакансия ", pages[0]))
+                    if error is None and (handler.warned or (rotated and not recover) or any(not p for p in pages)):
                         error = "pdf_partial_text" if any(pages) else "pdf_no_text"
-                    if registry and error is None:
-                        # Keep the historical CSV convention without changing normalized page spans.
+                    if (registry or recover) and error is None:
                         length = total - 1
-                        for page in reader.pages:
-                            length += len(page.extract_text() or "")
+                        recovered = []
+                        handler.rotated = False
+                        for index, page in enumerate(reader.pages):
+                            plain = page.extract_text() or ""
+                            length += len(plain)
                             if length > MAX_CHARS:
                                 error = "pdf_text_limit"
                                 break
-                        title = reader.metadata.title if reader.metadata else None
-                        if handler.warned:
+                            if recover:
+                                new = _recover_page(pages[index], normalize_page(plain), index in rotated)
+                                if new is None:
+                                    error = "pdf_partial_text"
+                                    break
+                                if new != pages[index]:
+                                    recovered.append(index + 1)
+                                    chars += len(new) - len(pages[index])
+                                    if chars > MAX_CHARS:
+                                        error = "pdf_text_limit"
+                                        break
+                                    pages[index] = new
+                        if recovered:
+                            extra["recovered_pages"] = recovered
+                        if registry:
+                            title = reader.metadata.title if reader.metadata else None
+                            extra["plain_characters"] = length
+                            if isinstance(title, str) and len(title) <= 500:
+                                extra["pdf_title"] = title
+                        if handler.warned or handler.rotated:
                             error = "pdf_partial_text"
-                        extra["plain_characters"] = length
-                        if isinstance(title, str) and len(title) <= 500:
-                            extra["pdf_title"] = title
     except Exception:
         error = "pdf_partial_decode" if pages else "pdf_invalid_or_decode"
     return {"total": total, "pages": pages, "error": error, **extra}
 
 
 if __name__ == "__main__":
-    print(json.dumps(_worker(sys.stdin.buffer.read(MAX_BYTES + 1), registry="--registry" in sys.argv), ensure_ascii=True))
+    print(json.dumps(_worker(sys.stdin.buffer.read(MAX_BYTES + 1), registry="--registry" in sys.argv, legacy_layout="--legacy-layout" in sys.argv), ensure_ascii=True))

@@ -1,10 +1,12 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "career-market-intelligence"
-version = "0.1.0.dev0"
+version = "0.1.0rc7"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSE-MIT-HISTORY"]
 description = "Local evidence-oriented career market intelligence"
 requires-python = ">=3.11"
 dependencies = [
@@ -21,3 +23,10 @@ cmi = "career_market_intelligence.interfaces.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"career_market_intelligence.interfaces" = ["pilot.html", "pilot.css", "pilot.js", "pilot_roles.json", "catalog.json"]
+"career_market_intelligence.analytics" = ["market.json", "vocabulary.json"]
+
+[tool.setuptools.data-files]
+"share/cmi" = ["examples/role_signals.json"]

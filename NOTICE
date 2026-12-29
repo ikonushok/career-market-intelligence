@@ -1,0 +1,20 @@
+Career Market Intelligence (CMI)
+Copyright 2026 iKonushok
+
+Original CMI contributions from 0.1.0rc3 are offered under Apache-2.0.
+Previously distributed MIT versions retain their original terms. See
+LICENSE-MIT-HISTORY for the prior notice and permission text.
+
+Optional Q5.2 model
+Based on MTS AI, MTSAIR/RuModernBertSmall (Apache-2.0)
+https://huggingface.co/MTSAIR/RuModernBertSmall
+Reference revision d3a019b2d1dab84c71763c9eb1bd29635bd0ee37
+CMI modified the encoder weights for role, skill and requirement-level
+classification and added classification heads, rules and vocabulary.
+The upstream tokenizer.json and config.json are unchanged.
+
+Analytical snapshot
+Derived using CMI from vacancy observations on hh.ru, career.habr.com and
+dreamjob.ru. CMI licenses only its own contributions. No license to source
+postings, third-party databases, trademarks or personal data is granted.
+Third-party components retain their respective licenses.

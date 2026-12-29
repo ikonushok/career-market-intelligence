@@ -16,8 +16,10 @@ from typing import Callable
 
 from career_market_intelligence.domain.models import digest
 from career_market_intelligence.sources.adapters import SourceError
+from .card_metadata import only_print_margins
 from career_market_intelligence.sources.pdf_reader import MAX_BYTES, PDFText, read_pdf
 from career_market_intelligence.sources.collection_policy import CardPolicy
+from career_market_intelligence.sources.registry import NAMES
 
 # Accept only a visible, direct HH vacancy URL in the locally extracted text.
 _HH_URL = re.compile(r"https?://(?:[a-z0-9-]+\.)?hh\.ru/vacancy/(\d{6,15})(?!\d)", re.I)
@@ -41,7 +43,7 @@ def historical_ids(registries: list[Path], *, source: str = "hh") -> set[str]:
                     if mixed:
                         if row.get("source") != source:
                             other = row.get("source") or ""
-                            if other in {"hh", "habr_career"} or re.fullmatch(r"approved_[a-f0-9]{24}", other):
+                            if other in NAMES or re.fullmatch(r"approved_[a-f0-9]{24}", other):
                                 continue
                             raise SourceError("historical_registry_schema_invalid")
                     supplied = row.get("source_id" if mixed else "hh_id")
@@ -112,6 +114,9 @@ def scan_hh_pdfs(directory: Path, *, limit: int, target: int,
         if parsed.error or not parsed.pages or parsed.pages_total != len(parsed.pages) or row["pages_text"] != len(parsed.pages):
             row["status"] = "partial" if row["pages_text"] else "error"
             row["reason"] = parsed.error or "pdf_incomplete_pages"
+            continue
+        if only_print_margins(parsed.pages):
+            row.update(status="partial", reason="pdf_only_print_margins")
             continue
         text = "\n\n".join(parsed.pages)
         row["text_sha256"] = digest(text)

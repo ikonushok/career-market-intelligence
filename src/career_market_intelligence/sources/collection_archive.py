@@ -10,8 +10,10 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import tempfile
 import zipfile
+from contextlib import closing
 from pathlib import Path
 
 from ..storage.corpus import regular, require, sha, verify_with_ids
@@ -259,7 +261,23 @@ def corpus_ids(data):
     return verify_with_ids(data)[1]
 
 
-def archive(root, data, limit, apply):
+def _archived_receipt(folder, index, root, data):
+    """Only a genuine finalizer receipt can make an absent working queue a successful replay."""
+    with zipfile.ZipFile(regular(folder / "queue.zip")) as z, closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(z.read(collection.DB_NAME))
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        require(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "archive_invalid_queue")
+        rows = db.execute("SELECT * FROM queue WHERE state='accepted' ORDER BY seq").fetchall()
+        token = collection_token(db, root, data, rows)
+        plan = json.loads(z.read("finalization.json"))
+        require({r["id"]: r["accepted_sha"] for r in rows} == index["accepted"]
+                and plan["token"] == token and set(plan["new"]) <= index["accepted"].keys()
+                and json.loads(z.read("verified.json")) == {"token": token, "inserted": len(plan["new"])},
+                "archive_receipt_mismatch")
+
+
+def archive(root, data, limit, apply, *, finalized_limit=None):
     root, data = root.absolute(), data.absolute()
     base = check_run(data, root)
     folder = base / "history" / root.name
@@ -276,6 +294,11 @@ def archive(root, data, limit, apply):
         else:
             require(files, "archive_run_missing")
             index = _plan(root, data, files, known)
+        if finalized_limit is not None:
+            require(0 < len(index["accepted"]) <= finalized_limit, "accepted_count_outside_limit")
+            require({"verified.json", "finalization.json"} <= index["files"].keys(), "archive_missing_receipt")
+            if existing:
+                _archived_receipt(folder, index, root, data)
         result = {"mode": "apply" if apply else "dry-run", "files": len(files),
                   "accepted": len(index["accepted"]), "deferred": len(index["deferred"]),
                   "state": "archived" if existing and not files else "resuming" if existing else "ready"}
@@ -286,6 +309,8 @@ def archive(root, data, limit, apply):
             _publish_history(root, base, index, known)
             require(_index(folder) == index, "archive_index_changed")
             _verify_history(folder, index, known)
+            if finalized_limit is not None:
+                _archived_receipt(folder, index, root, data)
         if root.exists():
             require(inventory(root) == files, "archive_source_changed")
             _retire(root, files)

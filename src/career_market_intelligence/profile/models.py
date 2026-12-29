@@ -249,7 +249,23 @@ class ProjectComparison(Contract):
     pairs: list[ProjectPair] = Field(max_length=2)
 
 
+class PublicationClaim(Contract):
+    document_id: NonBlank
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    topics: list[str]
+
+
+class PublicationCheck(Contract):
+    level: Literal["required", "preferred", "unknown"]
+    status: Literal["claim", "unknown", "check_scope", "check_topic"]
+    topics: list[str]
+    requirement_span: TextEvidence
+    claims: list[PublicationClaim]
+
+
 class MatchResult(Contract):
+    publication_checks: list[PublicationCheck] = Field(default_factory=list)
     project_match: ProjectComparison | None = None
     canonical_id: NonBlank
     vacancy_version: int = Field(ge=1)

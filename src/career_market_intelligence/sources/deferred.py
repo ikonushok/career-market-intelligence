@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import os
+import shlex
 import sqlite3
-from contextlib import closing
+import zipfile
+from contextlib import closing, contextmanager
 from pathlib import Path
 
-from ..storage.corpus import require
+from ..storage.corpus import PENDING, regular, require, sha, verify_with_ids
 from . import collection
-from .collection_archive import HASH, ROLE, _index, _verify_history, corpus_ids, folders
-from .finalize import locked
+from .collection_archive import HASH, ROLE, RUN_NAME, _index, _verify_history, corpus_ids, folders
+from .finalize import encoded, locked
+from .pdf_corpus import read_stable_pdf
 from .pdf_reader import read_pdf
 from .transfers import checked, publish, queue
 
@@ -116,15 +119,37 @@ def reuse(root, data, role, ids, limit, apply):
         return {"mode": "apply" if apply else "dry-run", "selected": len(selected), "accepted": 0}
 
 
-def cleanup_downloads(data, folder, matches, limit, apply):
-    """Only named, digest-pinned copies with another independently verified location."""
-    require(folder.is_dir() and not folder.is_symlink() and 0 < len(matches) <= limit
+def _downloads_folder(data, folder):
+    require(folder.is_dir() and not folder.is_symlink()
             and not folder.resolve().is_relative_to(data.resolve())
             and not data.resolve().is_relative_to(folder.resolve()), "downloads_selection_invalid")
     for parent in (folder.resolve(), *folder.resolve().parents):
         require(not any((parent / name).exists() for name in
                         ("market.sqlite3", collection.DB_NAME, "corpus/registry.csv")),
                 "downloads_managed_directory")
+
+
+def _cleanup(folder, matches, safe, apply):
+    selected = {}
+    for name, h in matches:
+        require(Path(name).name == name and name.lower().endswith(".pdf") and
+                HASH.fullmatch(h) and h in safe, "unverified_download_copy")
+        src = folder / name
+        require(src.resolve() not in selected, "duplicate_download_selection")
+        checked(src, h)
+        selected[src.resolve()] = h
+    if apply:
+        for src, h in selected.items():
+            checked(src, h)
+            src.unlink()
+    return {"mode": "apply" if apply else "dry-run", "verified_copies": len(selected),
+            "removed": len(selected) if apply else 0}
+
+
+def cleanup_downloads(data, folder, matches, limit, apply):
+    """Only named, digest-pinned copies with another independently verified location."""
+    _downloads_folder(data, folder)
+    require(0 < len(matches) <= limit, "downloads_selection_invalid")
     with locked(data, apply):
         known = corpus_ids(data)
         safe = set(known.values())
@@ -132,17 +157,100 @@ def cleanup_downloads(data, folder, matches, limit, apply):
             _verify_history(archive, index, known)
             safe.update(h for name, h in index["files"].items()
                         if name.startswith(("cards/", "search/")) and name.lower().endswith(".pdf"))
-        selected = {}
-        for name, h in matches:
-            require(Path(name).name == name and name.lower().endswith(".pdf") and
-                    HASH.fullmatch(h) and h in safe, "unverified_download_copy")
-            src = folder / name
-            require(src.resolve() not in selected, "duplicate_download_selection")
-            checked(src, h)
-            selected[src.resolve()] = h
-        if apply:
-            for src, h in selected.items():
-                checked(src, h)
-                src.unlink()
-        return {"mode": "apply" if apply else "dry-run", "verified_copies": len(selected),
-                "removed": len(selected) if apply else 0}
+        return _cleanup(folder, matches, safe, apply)
+
+
+def _history_targets(data, archive, index, known):
+    # Accepted cards have already left cards/ by the time the archive is built.
+    targets = set(index["accepted"].values())
+    by_hash = {h: identity for identity, h in known.items()}
+    sizes = {regular(data / "corpus/pdf/hh" / (identity + ".pdf")).stat().st_size
+             for identity in index["accepted"]}
+    with zipfile.ZipFile(regular(archive / "queue.zip")) as z:
+        for name, h in index["files"].items():
+            if name.startswith(("cards/", "search/")) and name.lower().endswith(".pdf"):
+                targets.add(h)
+                if name in index["external"]:
+                    # A later acceptance may have moved this deferred version into the corpus.
+                    pdf = (data / "corpus/pdf/hh" / (by_hash[h] + ".pdf") if h in by_hash
+                           else archive.parent.parent / "deferred" / (h + ".pdf"))
+                    sizes.add(regular(pdf).stat().st_size)
+                else:
+                    sizes.add(z.getinfo(name).file_size)
+    return targets, sizes
+
+
+def _selection(folder, targets, sizes):
+    rows = []
+    for p in sorted(folder.iterdir()):
+        if p.suffix.lower() != ".pdf" or p.is_symlink() or not p.is_file():
+            continue
+        st = p.stat()
+        if st.st_size not in sizes or st.st_nlink != 1:
+            continue
+        h = sha(read_stable_pdf(p))
+        if h in targets:
+            rows.append((p.name, h, st.st_size, st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns))
+    return rows
+
+
+def _apply_command(data, folder, name, count, signature):
+    # Render a shell-safe command, never run it. Do not list individual download names.
+    data_arg = "data" if data.absolute() == Path("data").absolute() else str(data.absolute())
+    cmd = shlex.join([".venv/bin/python", "-B", ".venv/bin/cmi", "collection", "cleanup-downloads",
+                      "--data", data_arg, "--history", name, "--limit", str(count),
+                      "--selection", signature, "--apply", "--confirm-authorized", "--downloads"])
+    location = '"$HOME/Downloads"' if folder == Path.home() / "Downloads" else shlex.quote(str(folder.absolute()))
+    return cmd + " " + location
+
+
+def _preview_version(data, archive):
+    db = data / "market.sqlite3"
+    corpus = data / "corpus"
+    require(not os.path.lexists(corpus / PENDING) and
+            not any(os.path.lexists(str(db) + ext) for ext in ("-wal", "-shm", "-journal")),
+            "corpus_busy")
+    paths = [db, corpus / "registry.csv", corpus / "SHA256SUMS", archive / "index.json",
+             archive / "queue.zip", archive / "exclusions.csv"]
+    if os.path.lexists(archive / "accepted.csv"):  # Exclusions-only archives have no accepted export.
+        paths.append(archive / "accepted.csv")
+    return [(s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+            for s in (regular(p).stat() for p in paths)]
+
+
+@contextmanager
+def _selection_corpus(data, archive, apply):
+    if apply:
+        with locked(data, True):
+            yield corpus_ids(data)
+        return
+    # A slow download scan must not contend with another queue's import.
+    before = _preview_version(data, archive)
+    yield verify_with_ids(data, immutable=True)[1]
+    require(before == _preview_version(data, archive), "preview_storage_changed")
+
+
+def history_downloads(data, folder, name, limit, apply, selection=None):
+    """Only a separate owner invocation can apply a previously previewed selection."""
+    require(RUN_NAME.fullmatch(name) and limit > 0, "invalid_archive_selection")
+    require(not apply or selection is not None, "download_preview_required")
+    _downloads_folder(data, folder)
+    archive = folders(data) / "history" / name
+    collection._private_path(archive, directory=True)
+    with _selection_corpus(data, archive, apply) as known:
+        index = _index(archive)
+        _verify_history(archive, index, known)
+        targets, sizes = _history_targets(data, archive, index, known)
+        rows = _selection(folder, targets, sizes)
+        require(len(rows) <= limit, "downloads_selection_limit")
+        signature = sha(encoded([str(data.resolve()), str(folder.resolve()), name, sha(encoded(index)), rows]))
+        if selection is not None:
+            require(selection == signature, "downloads_selection_changed")
+        require(not apply or (rows and len(rows) == limit), "downloads_selection_changed")
+        matched = [(r[0], r[1]) for r in rows]
+        result = _cleanup(folder, matched, targets, apply)
+        result.update(bytes=sum(r[2] for r in rows), distinct=len({r[1] for r in rows}),
+                      unmatched=len(targets - {r[1] for r in rows}))
+        if not apply and rows:
+            result["command"] = _apply_command(data, folder, name, len(rows), signature)
+        return result

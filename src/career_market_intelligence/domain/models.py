@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 
 
 def utc_now() -> datetime:
@@ -39,14 +39,54 @@ class PDFRegistryMetadata(Contract):
     work_conditions: str | None = None
 
 
+class ExternalCardProvenance(Contract):
+    """Human-reviewed local card, distinct from inferred or live source fields."""
+    source: SourceName
+    source_url: NonBlank
+    employer_url: str | None = None
+    saved_at: datetime
+    published_date: str | None = None
+    publication_evidence: str | None = None
+    additional_roles: list[NonBlank] = Field(default_factory=list)
+    source_grade: str | None = None
+    evidence: str | None = None
+    pages_total: int = Field(ge=1, le=100)
+    rights_url: NonBlank
+    rights_evidence: NonBlank
+    storage: Literal["confirmed"]
+    personal_import: Literal["confirmed"]
+    transfer: Literal["hold"] = "hold"
+    publication: Literal["hold"] = "hold"
+    acceptance_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        from datetime import date
+        if self.saved_at.tzinfo is None:
+            raise ValueError("external_saved_timezone_required")
+        if self.published_date is not None:
+            published = date.fromisoformat(self.published_date)
+            if published > self.saved_at.date() or not self.publication_evidence:
+                raise ValueError("external_publication_evidence_required")
+        return self
+
+
 class DocumentProvenance(Contract):
     registry: PDFRegistryMetadata | None = None
+    external: ExternalCardProvenance | None = None
     raw_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     parser: NonBlank
     config_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
     normalization_version: NonBlank
     page_spans: list[PageSpan] = Field(min_length=1, max_length=100)
     repeated_boundaries: list[PageSpan] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_shape(self, handler):
+        value = handler(self)
+        if self.external is None:
+            value.pop("external", None)
+        return value
 
     def locate(self, start: int, end: int) -> list[PageSpan]:
         """Map description offsets to page-relative normalized offsets."""
@@ -117,7 +157,18 @@ class VacancyInput(Contract):
     experience: str | None = None
     industry: str | None = None
     published_at: datetime | None = None
+    published_date: date | None = None
+    salary_period: Literal["month", "hour", "shift", "service", "project", "unknown"] | None = None
+
     status: Literal["open", "closed", "unknown"] = "unknown"
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_metadata(self, handler):
+        value = handler(self)
+        for key in ("published_date", "salary_period"):
+            if value.get(key) is None:
+                value.pop(key, None)
+        return value
     document: DocumentProvenance | None = None
 
     @field_validator("source_id", "title", "company", "role", "grade", "region",
@@ -179,9 +230,12 @@ class VacancyInput(Contract):
         # Preserve frozen JSON/replay/cache identities from before PDF-1.
         if self.document is None:
             data.pop("document")
-        elif self.document.registry is None:
+        else:
             # Previously imported PDFs have immutable snapshot/cache identities.
-            data["document"].pop("registry", None)
+            if self.document.registry is None:
+                data["document"].pop("registry", None)
+            if self.document.external is None:
+                data["document"].pop("external", None)
         return digest(data)
 
 

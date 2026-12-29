@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMI · Career Market Intelligence</title>
+<style>@CSS@</style></head>
+<body>
+<header><nav>
+<button id="home" class="brand plain" aria-label="CMI · Выбрать профессию"><i></i><i></i><i></i>CMI</button>
+<button id="role" class="plain" aria-label="Сменить профессию"></button>
+<span id="date"></span><span class="local">●　Локально</span>
+<button id="stop" class="plain">Завершить сеанс</button>
+</nav></header>
+<div id="status" role="status" aria-live="polite" hidden></div>
+<main id="view" tabindex="-1"></main>
+<section id="paper"></section>
+<script nonce="@NONCE@">
+"use strict";
+const config = @CONFIG@;
+@JS@
+</script></body></html>

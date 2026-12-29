@@ -23,10 +23,35 @@ from career_market_intelligence.sources.pdf import PDFFileAdapter
 from career_market_intelligence.sources.pdf_corpus import historical_ids, scan_hh_pdfs, write_private_registry
 from career_market_intelligence.storage.sqlite import Repository
 from career_market_intelligence.profile.store import ProfileRepository
+from career_market_intelligence.profile.models import CandidatePreferences, PreferenceConstraint
+from career_market_intelligence.profile.work_format import MODES
 from career_market_intelligence.profile.matching import (gap_analysis, learning_plan, load_market_report,
     match_vacancies, profile_report)
 from career_market_intelligence.analytics.query import search_vacancies, get_top_skills, compare_roles
 from career_market_intelligence.interfaces.report import render_profile
+
+
+def _resume_preferences(args):
+    if not (args.ask_work_format or args.work_format):
+        return None
+    if args.resume_date is None:
+        raise SourceError("preferences_require_direct_resume")
+    selected = args.work_format
+    if args.ask_work_format:
+        print("Допустимые форматы работы через пробел (1 — удалённо, 2 — гибрид, "
+              "3 — офис). Enter — без фильтра.", file=sys.stderr, flush=True)
+        line = sys.stdin.readline()
+        if not line:
+            raise SourceError("work_format_input_cancelled")
+        choices = {str(i): mode for i, mode in enumerate(MODES, 1)}
+        try:
+            selected = [choices[value] for value in line.split()]
+        except KeyError:
+            raise SourceError("invalid_work_format_selection") from None
+    if not selected:
+        return None
+    allowed = [mode for mode in MODES if mode in selected]
+    return CandidatePreferences(hard_constraints=[PreferenceConstraint(field="work_format", allowed=allowed)])
 
 
 def positive(value: str) -> int:
@@ -42,6 +67,12 @@ def positive(value: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cmi")
     commands = parser.add_subparsers(dest="command", required=True)
+    pilot = commands.add_parser("pilot", help="open the private local pilot in your browser")
+    pilot.add_argument("--bundle", type=Path, help="trusted local model directory")
+    pilot.add_argument("--download-model", action="store_true", help="download the pinned model once")
+    pilot.add_argument("--download-market", action="store_true", help="download the pinned snapshot once")
+    pilot.add_argument("--market", type=Path, help="directory with prepared analytical market and vocabulary")
+    pilot.add_argument("--no-browser", action="store_true")
     imp = commands.add_parser("import", help="explicit local import of authorized JSON or JSONL")
     imp.add_argument("--pdf-manifest", action="store_true",
                      help="input is a JSON manifest of explicitly selected single-vacancy PDFs")
@@ -133,6 +164,11 @@ def main(argv: list[str] | None = None) -> int:
                                 help="read one resume directly as unverified claims captured on YYYY-MM-DD")
     profile_import.add_argument("--confirm-authorized", required=True, action="store_true")
     profile_import.add_argument("--context-taxonomy", type=Path)
+    formats = profile_import.add_mutually_exclusive_group()
+    formats.add_argument("--work-format", choices=MODES, action="append",
+                         help="allowed work mode with --resume-date, repeat for alternatives")
+    formats.add_argument("--ask-work-format", action="store_true",
+                         help="ask for allowed work modes with --resume-date")
     profile_show = commands.add_parser("profile-show", help="read private evidence (explicit confirmation)")
     profile_options(profile_show)
     profile_show.add_argument("--version", type=positive)
@@ -152,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
         if name in ("profile-gap","profile-plan"):
             command.add_argument("--scope",help="explicit target applicability scope")
         if name in ("profile-match", "profile-report"):
+            command.add_argument("--additional-run-id", action="append", default=[], help="merge another validated market snapshot")
+            command.add_argument("--priority-config", type=Path, help="local Q6 ranking preferences (JSON)")
             command.add_argument("--semantic-bundle", type=Path,
                                  help="opt in to local project-to-duty ranking with a trusted model bundle")
         if name=="profile-report":
@@ -179,6 +217,19 @@ def main(argv: list[str] | None = None) -> int:
     mcp.add_argument("--confirm-synthetic-profile-output",action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.command == "pilot":
+            from .pilot import serve
+            from .release_assets import install
+            cache = Path.home()/".cmi"/"assets"
+            try:
+                if args.download_model:
+                    args.bundle = install("model",cache)
+                if args.download_market:
+                    args.market = install("market",cache)
+                return serve(args.bundle, args.no_browser, args.market)
+            except (OSError,ValueError,KeyError):
+                print("Не удалось загрузить или проверить комплект. Проверьте релиз и локальные файлы.", file=sys.stderr)
+                return 1
         if args.command == "storage":
             from ..storage.audit import audit
             result = audit(args.data, workspace=args.include_workspace)
@@ -209,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
                 taxonomy=(ContextVocabulary.load(args.context_taxonomy).taxonomy()
                           if args.context_taxonomy else STAGE2_TAXONOMY)
                 snap,changed=profiles.import_profile(args.manifest,confirmed=args.confirm_authorized,taxonomy=taxonomy,
-                                                     resume_date=args.resume_date)
+                                                     resume_date=args.resume_date, preferences=_resume_preferences(args))
                 print(json.dumps({"profile_version":snap.version,"changed":changed,
                                   "document_count":len(snap.documents),"evidence_count":len(snap.evidence),
                                   "content_hash":snap.content_hash,"scope":"private"},indent=2))
@@ -222,7 +273,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.command=="profile-show":
                 report=snap.model_dump(mode="json",exclude={"documents":{"__all__":{"text"}}})
             else:
-                market,vacancies,evidence=load_market_report(args.db,args.extraction_run_id)
+                if getattr(args, "additional_run_id", None):
+                    from ..profile.matching import load_market_union
+                    market,vacancies,evidence=load_market_union(args.db,[args.extraction_run_id,*args.additional_run_id])
+                else:
+                    market,vacancies,evidence=load_market_report(args.db,args.extraction_run_id)
                 matcher = None
                 if getattr(args, "semantic_bundle", None):
                     from career_market_intelligence.profile.semantic import LocalEncoder, ProjectMatcher
@@ -234,11 +289,18 @@ def main(argv: list[str] | None = None) -> int:
                 elif args.command=="profile-report":
                     report=profile_report(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of,
                                             project_matcher=matcher)
-                    print(render_profile(report,args.format))
-                    return 0
                 else:
                     report=match_vacancies(snap,market,vacancies,evidence,target_asset=args.target_asset,as_of=args.as_of,
                                             project_matcher=matcher)
+                if "run_ids" in market:
+                    report["run_ids"] = market["run_ids"]
+                if getattr(args, "priority_config", None):
+                    from ..profile.priority import PriorityConfig, apply_priority
+                    config = PriorityConfig.model_validate_json(args.priority_config.read_text(encoding="utf-8"))
+                    report = apply_priority(report, vacancies, config)
+                if args.command == "profile-report":
+                    print(render_profile(report,args.format))
+                    return 0
             print(json.dumps(report,ensure_ascii=False,indent=2))
             return 0
         if args.command in {"collection", "corpus"}:

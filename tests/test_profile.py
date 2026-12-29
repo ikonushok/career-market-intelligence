@@ -263,6 +263,35 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceError,"market_frequency_invariant"):
             load_market_report(db,run["run_id"])
 
+    def test_project_claims_prefer_actions_and_keep_exact_offsets(self):
+        path = self.root / "resume.txt"
+        path.write_text("Навыки — Python, RAG.\nПроекты\n"
+                        "Реализовала RAG и векторный поиск на Python с pgvector, метрика Hit@K. "
+                        "Планирую изучить Kubernetes.\n"
+                        "Настроил tool calling для агента. Вместе с заказчиком определяю критерии пилота, планирую изучить LLM.\n"
+                        "Implemented SQL retrieval, Recall@10 = 0.8. Never used PyTorch.")
+        snap, _ = self.repo.import_profile(path, confirmed=True, resume_date=AS_OF)
+        claims = {e.skill_id: e for e in snap.evidence}
+        self.assertCountEqual(claims, ["python", "rag", "vector_databases", "ai_agent_tools",
+                                       "stakeholder_management", "sql"])
+        self.assertEqual(len(claims), len(snap.evidence))
+        for e in claims.values():
+            self.assertEqual(e.verification_status, "claim")
+            self.assertEqual(snap.documents[0].text[e.start:e.end], e.excerpt)
+            self.assertIsNone(e.experience_years)
+        for skill in ("rag", "python", "vector_databases"):
+            self.assertIn("Реализовала", claims[skill].excerpt)
+            self.assertNotIn("Планирую", claims[skill].excerpt)
+
+    def test_project_claims_exclude_contacts_plans_and_negations(self):
+        path = self.root / "resume.txt"
+        path.write_text("python@example.org\nSQL hit@k.example.org\n"
+                        "https://example.org/llm\nТребования: Python. SQL.\n"
+                        "Не использовал pgvector. Хочу освоить RAG.\n"
+                        "Планирую внедрить tool calling.\nНе работал с заказчиками.")
+        snap, _ = self.repo.import_profile(path, confirmed=True, resume_date=AS_OF)
+        self.assertFalse(snap.evidence)
+
     def test_direct_resume_claims_are_unverified_idempotent_and_dated(self):
         path = self.root / "resume.txt"
         path.write_text(RESUME + "\nРуковожу командой. Python.\nМониторинг территории."
@@ -323,6 +352,200 @@ class ProfileTests(unittest.TestCase):
         self.assertGreater(small["topical_overlap"], large["topical_overlap"])
         self.assertEqual(large["check_required"], ["sql"])
         self.assertEqual(_overlap([], [], set())["topical_overlap"], 0)
+
+    def test_priority_cli_union_keeps_v6_dispositions(self):
+        self.manifest["preferences"]={"hard_constraints":[{"field":"work_format","allowed":["remote"]}]}
+        self.import_profile()
+        db,run=self.market()
+        config=self.root/"priorities.json"
+        config.write_text(json.dumps({"roles":[AI],"years":{AI:4},"simulate":["kubernetes","python"]}))
+        cmd=[sys.executable,"-m","career_market_intelligence.interfaces.cli","profile-report",
+             "--profile-id","candidate-a","--profile-store",str(self.store),"--db",str(db),
+             "--extraction-run-id",run["run_id"],"--as-of","2026-12-24","--confirm-private-output"]
+        def call(args):
+            proc=subprocess.run(cmd+args,capture_output=True,text=True)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            return proc.stdout
+        old=json.loads(call([]))
+        options=["--priority-config",str(config),"--additional-run-id",run["run_id"]]
+        new=json.loads(call(options))
+        self.assertEqual(len(new["matches"]),5)
+        self.assertEqual(new["market_counts"]["unique"],5)
+        for row in new["matches"]:
+            previous=old["matches"][row["previous_rank"]-1]
+            self.assertEqual(previous,{k:v for k,v in row.items() if k not in ("priority","previous_rank")})
+            if row["disposition"]=="confirmed_must_have_gap":
+                self.assertEqual(row["priority"]["gap"],["kubernetes"])
+                self.assertEqual(row["priority"]["category"],"low")
+        self.assertEqual(new["matches"][-1]["priority"]["category"],"excluded")
+        html=call(options+["--format","html"])
+        self.assertEqual(html.count('<article class='),5)
+        self.assertIn('Очередь откликов',html)
+        self.assertEqual(html.count('class="fit"'),5)
+        for row in new["matches"]:
+            value = f'{row["priority"]["job_fit"]:.2f}'.replace(".", ",")
+            self.assertIn(f'Соответствие резюме {value}%',html)
+        self.assertIn('Что освоить',html)
+        self.assertIn('Kubernetes + python',html)
+        self.assertNotIn('<script',html)
+        self.assertNotIn('Private synthetic marker',html)
+
+    def test_scientific_publication_claims_and_scope(self):
+        from career_market_intelligence.profile.publications import publication_claims, publication_requirements
+        from types import SimpleNamespace as NS
+        title = "Computer vision for mapping forest fires"
+        text = ("Публикации\n- A blog about machine learning\nНаучные публикации в соавторстве\n"
+                "1. " + title + "\n2. Планирую статью про NLP\nОпыт работы\n- Designed ML pipelines")
+        (self.root/"resume.txt").write_text(RESUME+"\n"+text)
+        snap,_ = self.import_profile()
+        self.assertEqual(publication_claims(snap, date(2020,1,1)), [])
+        claims = publication_claims(snap, AS_OF)
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(claims[0]["topics"], ["CV"])
+        def check(q, evidence=claims):
+            v = NS(payload=NS(description=q, document=None))
+            result = publication_requirements(v, evidence)
+            for x in result:
+                span = x["requirement_span"]
+                self.assertEqual(q[span["start"]:span["end"]], span["quote"])
+            return result
+        for q in ["Требования:\nЧитать научные статьи.", "Будет плюсом:\nПубликация приложений.",
+                  "Научные публикации не требуются.", "Обязанности:\nНаписание научных публикаций.",
+                  "Мы предлагаем:\nВремя на научные публикации.", "Research publications not required."]:
+            self.assertEqual(check(q), [], q)
+        for q, expected in [
+            ("Научные публикации в области CV/NLP", "claim"),
+            ("Научные публикации в области CV и NLP", "check_topic"),
+            ("Научные публикации в области NLP", "check_topic"),
+            ("Научные публикации в области экологии", "check_scope"),
+            ("Научные публикации на конференциях CVPR", "check_scope"),
+            ("Публикации в журналах ВАК", "check_scope"),
+            ("Публикации по ML", "check_topic"),
+            ("Не менее 2 научных публикаций", "check_scope"),
+        ]:
+            self.assertEqual(check("Будет плюсом:\n"+q)[0]["status"], expected, q)
+        self.assertEqual(check("Будет плюсом:\nНаучные публикации", [])[0]["status"], "unknown")
+
+    def test_publication_priority_is_bounded_and_never_verifies(self):
+        from career_market_intelligence.profile.matching import profile_report
+        from career_market_intelligence.profile.priority import PriorityConfig, apply_priority
+        from career_market_intelligence.interfaces.report import render_profile
+        (self.root/"resume.txt").write_text(RESUME+"\nMachine learning in agriculture\nВ соавторстве.")
+        snap,_ = self.import_profile()
+        db,run = self.market()
+        market,vs,ev = load_market_report(db,run["run_id"])
+        cid = next(k for k,(v,_) in vs.items() if v.source_id=="hard")
+        v = vs[cid][0]
+        def score():
+            raw = profile_report(snap,market,vs,ev,target_asset="resume",as_of=AS_OF)
+            result = apply_priority(raw,vs,PriorityConfig(roles=[AI]))
+            html = render_profile(result,"html")
+            self.assertNotIn("<script>bad", html)
+            self.assertNotIn("Machine learning in agriculture", html)
+            return next(m for m in result["matches"] if m["canonical_id"]==cid)
+        base = score()
+        v.payload.description += "\nБудет плюсом:\n— Научные публикации в области ML <script>bad\n— Научные публикации."
+        preferred = score()
+        self.assertEqual(preferred["priority"]["factors"]["publications"], 2)
+        self.assertEqual(preferred["priority"]["job_fit"], base["priority"]["job_fit"]+2)
+        self.assertEqual(preferred["disposition"], base["disposition"])
+        v.payload.description += "\nОбязательные требования:\nОбязательны научные публикации."
+        required = score()
+        self.assertEqual(required["disposition"], "review_unknown")
+        self.assertIn("unverified_publication", {u["reason"] for u in required["unknowns"]})
+        self.assertLessEqual(required["priority"]["job_fit"], 100)
+        self.assertEqual(required["priority"]["factors"]["publications"], 0)
+        self.assertEqual(required["priority"]["factors"]["required"], 35)
+        self.assertEqual(required["publication_checks"][-1]["level"], "required")
+        self.assertEqual(required["must_have_evidence"], base["must_have_evidence"])
+
+    def test_work_format_aliases_and_uncertainty(self):
+        from career_market_intelligence.profile.matching import constraint_result
+        from career_market_intelligence.profile.models import PreferenceConstraint
+        from types import SimpleNamespace as NS
+        def status(value, *allowed):
+            rule = PreferenceConstraint(field="work_format", allowed=list(allowed))
+            v = NS(payload=NS(work_format=value))
+            return constraint_result(rule, v, None)["status"]
+        for value in ("Удалённо", "удаленно", "Гибрид или удалённо", "office / remote",
+                      " Работа на месте работодателя, удалённо, гибрид ", "fully remote"):
+            self.assertEqual(status(value,"remote"), "pass", value)
+        for value in (None, "Москва", "смены 2/2", "remote_possible", "Можно удалённо",
+                      "не удалённо", "remote after probation", "офис, уточнить"):
+            self.assertEqual(status(value,"remote"), "unknown", value)
+        for value in ("офис", "Работа на месте работодателя", "офис/гибрид", "Гибрид 4/1"):
+            self.assertEqual(status(value,"remote"), "fail", value)
+        self.assertEqual(status("office","onsite"), "pass")
+        self.assertEqual(status("гибрид","remote","hybrid"), "pass")
+        self.assertEqual(status("remote","Удалённо"), "pass")
+
+    def test_direct_work_format_cli_and_profile_versions(self):
+        cmd = [sys.executable,"-B","-m","career_market_intelligence.interfaces.cli","profile-import",
+               str(self.root/"resume.txt"),"--profile-id","candidate-a","--profile-store",str(self.store),
+               "--confirm-authorized","--resume-date",AS_OF.isoformat()]
+        def call(options, answer=""):
+            return subprocess.run(cmd+options,input=answer,text=True,capture_output=True)
+        for answer in ("", "4\n"):
+            self.assertNotEqual(call(["--ask-work-format"],answer).returncode,0)
+            self.assertFalse(self.repo.db.exists())
+        asked = call(["--ask-work-format"],"2 1 1\n")
+        self.assertEqual(json.loads(asked.stdout)["profile_version"],1)
+        self.assertEqual(self.repo.load().preferences.hard_constraints[0].allowed,["remote","hybrid"])
+        repeated = call(["--work-format","remote","--work-format","hybrid"])
+        self.assertFalse(json.loads(repeated.stdout)["changed"])
+        self.assertEqual(json.loads(call(["--work-format","remote"]).stdout)["profile_version"],2)
+        db,run = self.market()
+        market,vs,ev = load_market_report(db,run["run_id"])
+        from career_market_intelligence.profile.matching import profile_report
+        from career_market_intelligence.profile.priority import PriorityConfig, apply_priority
+        from career_market_intelligence.interfaces.report import render_profile
+        for v,_ in vs.values():
+            if v.source_id=="good":
+                v.payload.work_format="Удалённо"
+            if v.source_id=="conditional":
+                v.payload.work_format="Можно удалённо"
+        raw=profile_report(self.repo.load(),market,vs,ev,target_asset="resume",as_of=AS_OF)
+        report=apply_priority(raw,vs,PriorityConfig(roles=[AI],regions=["Other"]))
+        rows={vs[r["canonical_id"]][0].source_id:r for r in report["matches"]}
+        self.assertEqual(rows["hard"]["disposition"],"excluded_hard_constraint")
+        self.assertEqual(rows["good"]["hard_constraint_results"][0]["status"],"pass")
+        self.assertNotIn("Регион и возможность удалёнки",rows["good"]["priority"]["checks"])
+        self.assertIn("Регион и возможность удалёнки",rows["conditional"]["priority"]["checks"])
+        self.assertEqual(rows["conditional"]["disposition"],"review_unknown")
+        self.assertIn("Уточнить формат работы",render_profile(report,"html"))
+        self.assertFalse(self.repo.load(1).preferences.hard_constraints[0].allowed==["remote"])
+        self.assertEqual(json.loads(call(["--ask-work-format"],"\n").stdout)["profile_version"],3)
+        self.assertFalse(self.repo.load().preferences.hard_constraints)
+
+    def test_priority_scenarios_are_counterfactual(self):
+        from career_market_intelligence.profile.priority import PriorityConfig, apply_priority, _tenure
+        from types import SimpleNamespace as NS
+        config=PriorityConfig(roles=[AI],years={AI:4},simulate=["a","b"])
+        self.assertEqual(_tenure("более 6 лет",6)[1],"check")
+        self.assertEqual(_tenure("3–6 лет",4)[1],"band_met")
+        self.assertEqual(_tenure(None,4)[1],"unknown")
+        with self.assertRaises(ValueError):
+            PriorityConfig(roles=[AI],years={AI:-1})
+        v=NS(payload=NS(title="test",industry=None,experience="3–6 лет",region=None,work_format=None))
+        roles=NS(primary_role=AI,secondary_roles=[],evidence=[])
+        groups=[dict(status="unknown",kind="skill",alternatives=[
+            dict(status="unknown",skill_id=s,rationale="no_current_applicable_evidence")]) for s in "abcd"]
+        row=dict(canonical_id="id",must_have_evidence=groups,preferred_skill_evidence=[],unknowns=[],
+                 rank_rationale=dict(unknown_hard=False,soft_matches=0,mentioned_required=[]),
+                 disposition="review_unknown",project_match={"bonus":.12})
+        def run():
+            return apply_priority(dict(matches=[row]),{"id":(v,roles)},config)
+        result=run()
+        self.assertNotIn("priority",row)
+        self.assertEqual(result["matches"][0]["priority"]["evidence_confidence"],0)
+        self.assertEqual([s["additional"] for s in result["scenarios"]],[1,0,0])
+        row["rank_rationale"]["unknown_hard"]=True
+        self.assertFalse(any(s["additional"] for s in run()["scenarios"]))
+        row["rank_rationale"]["unknown_hard"]=False
+        groups[0]["alternatives"][0]["qualifier"]="5 years"
+        self.assertFalse(any(s["additional"] for s in run()["scenarios"]))
+        row["must_have_evidence"]=[]
+        self.assertEqual(run()["matches"][0]["priority"]["category"],"insufficient")
 
     def test_bm25_and_cli(self):
         scores=bm25_scores({"a":"Python systems Python","b":"commercial sales"},"Python")

@@ -16,7 +16,7 @@ from career_market_intelligence.domain.models import DocumentProvenance, digest,
 from career_market_intelligence.extraction.context import SkillAliasMatcher
 from career_market_intelligence.extraction.providers import STAGE2_TAXONOMY
 from career_market_intelligence.profile.models import (
-    ProfileDocument, ProfileEvidence, ProfileEvidenceInput, ProfileManifest, ProfileSnapshot,
+    CandidatePreferences, ProfileDocument, ProfileEvidence, ProfileEvidenceInput, ProfileManifest, ProfileSnapshot,
 )
 from career_market_intelligence.sources.adapters import SourceError
 from career_market_intelligence.sources.pdf import repeated_boundaries
@@ -155,14 +155,22 @@ def _select_evidence(profile_id, manifest, documents):
     return result
 
 
+# An action applied to requirements is work experience. Other requirement
+# mentions (in particular copied vacancy lists) remain excluded.
+_APPLIED_REQUIREMENTS = re.compile(
+    r"\b(?:применял|применил|соблюдал|реализовал|выполнял|внедрил|учитывал)[аи]?\s+"
+    r"(?:(?:нормативные|обязательные|технические)\s+)?требования\b", re.I,
+)
 _EXCLUDE_CLAIM = re.compile(
-    r"\b(?:no|not|never|without|goal|currently learning|want to|не|нет|без|никогда|планирую|хочу|изучаю|цель|требования)\b",
+    r"\b(?:no|not|never|without|goal|currently learning|want to|plan to|не|нет|без|никогда|"
+    r"планирую|планировал[аи]?|хочу|изучаю|предстоит|цель|требования|требуется|requirements)\b",
     re.I,
 )
 
 
 # Resume verbs often differ from vacancy labels. Restrict mappings to known IDs.
 _RESUME_PHRASES = {
+    "vulnerability_management": r"\bуправлени(?:е|я|ю|ем|и) уязвимостями\b",
     "team_leadership": r"\b(?:руковожу|руководил[аи]?|управляю|управлял[аи]?|возглавил[аи]?) команд\w*|\bled (?:a |the )?team\b",
     "hiring": r"\b(?:собеседовани\w*|нанимал[аи]?|проводил[аи]? интервью с кандидатами|interviewed candidates)\b",
     "mentoring": r"\b(?:наставничеств\w*|менторил[аи]?|обучени[ея] (?:сотрудников|коллег|разработчиков)|mentored)\b",
@@ -170,7 +178,41 @@ _RESUME_PHRASES = {
     "model_evaluation": r"\b(?:метрик\w* качества|оценк\w* качества (?:модел\w*|рекомендаци\w*)|model metrics)\b",
     "system_integration": r"\bинтеграци\w* (?:с (?:сайт\w*|систем\w*|сервис\w*)|в (?:прикладн\w* )?продукт\w*)",
     "system_design": r"\b(?:формиру\w*|спроектировал[аи]?) (?:техническую )?архитектур\w*",
+    "microservices": r"\bмикросервисн\w* архитектур\w*\b",
+    "vector_databases": r"\b(?:pgvector|векторн\w+ поиск(?:а|ом|у|е)?|vector search)\b",
+    "ai_agent_tools": r"\b(?:tool calling|вызов\w* инструментов (?:агент\w*|LLM))\b",
+    "stakeholder_management": (
+        r"\b(?:вместе с заказчик\w* (?:определяю|согласовал[аи]?|утверждаю)|"
+        r"согласовал[аи]? с заказчик\w* (?:критерии|требования|сроки))\b"
+    ),
 }
+_ACTION = re.compile(
+    r"\b(?:(?:создал|разработал|реализовал|настроил|внедрил|использовал|спроектировал|"
+    r"согласовал|интегрировал|построил|обучил|оптимизировал|внедрял)[аи]?|руковожу|"
+    r"built|implemented|developed|deployed|integrated|designed|used)\b", re.I,
+)
+_RANK_METRIC = re.compile(r"\b(?:hit|recall|precision|ndcg|map|hits)@(?:k|[0-9]+)\b(?![.\w-]\w)", re.I)
+
+
+def _claim_fragments(text):
+    """Split independent sentences without breaking version numbers or literal spans."""
+    for line in re.finditer(r"[^\r\n]+", text):
+        value = line.group()
+        if re.match(r"\s*(?:[•–-]\s*)?(информационные технологии,|системная интеграция, автоматизация)", value, re.I):
+            continue
+        # Preserve the scope of a negative/list heading across the whole line.
+        if re.match(r"^\s*[-•–]?\s*(?:требования|цель|goal|requirements)\b", value, re.I):
+            continue
+        start = 0
+        for boundary in re.finditer(r"[.!?](?=\s)|,(?=\s+(?:планирую|изучаю|хочу|plan to|want to)\b)|$", value):
+            end = boundary.end()
+            part = value[start:end].lstrip()
+            if (part.strip() and not _EXCLUDE_CLAIM.search(_APPLIED_REQUIREMENTS.sub("", part))
+                    and not re.search(r"https?://|@|www\.", _RANK_METRIC.sub("", part), re.I)):
+                yield line.start() + end - len(part), part
+            start = end
+
+
 _EXPERIENCE_PATTERNS = {key: re.compile(value, re.I) for key, value in _RESUME_PHRASES.items()}
 
 
@@ -179,15 +221,13 @@ def _resume_claims(document, taxonomy):
     matcher = SkillAliasMatcher(taxonomy)
     known = set(taxonomy.aliases.values())
     selected = {}
-    for line in re.finditer(r"[^\r\n]+", document.text):
-        text = line.group()
-        if (_EXCLUDE_CLAIM.search(text) or re.search(r"https?://|@|www\.", text, re.I)
-                or re.match(r"\s*(?:[•–-]\s*)?(информационные технологии,|системная интеграция, автоматизация)", text, re.I)):
-            continue
+    action_skills = set()
+    for offset, text in _claim_fragments(document.text):
+        action = bool(_ACTION.search(text))
         hits = [(key, pattern.search(text)) for key, pattern in _EXPERIENCE_PATTERNS.items() if key in known]
         hits.extend(matcher.find_skills(text))
         for skill, match in hits:
-            if not match or skill in selected:
+            if not match or (skill in selected and (not action or skill in action_skills)):
                 continue
             if skill == "monitoring" and not re.search(
                     r"\b(?:мониторинг\w*\s+(?:модел\w*|метрик\w*|сервис\w*|систем\w*|инфраструктур\w*|приложени\w*)"
@@ -199,7 +239,9 @@ def _resume_claims(document, taxonomy):
                 continue
             selected[skill] = ProfileEvidenceInput(
                 document_id=document.document_id, skill_id=skill, excerpt=text[left:right],
-                start=line.start() + left, verification_status="claim")
+                start=offset + left, verification_status="claim")
+            if action:
+                action_skills.add(skill)
     return list(selected.values())
 
 
@@ -251,13 +293,16 @@ class ProfileRepository:
         return snap
 
     def import_profile(self, path: Path, *, confirmed=False, taxonomy=STAGE2_TAXONOMY,
-                       resume_date=None) -> tuple[ProfileSnapshot,bool]:
+                       resume_date=None, preferences: CandidatePreferences | None = None) -> tuple[ProfileSnapshot,bool]:
         if not confirmed:
             raise SourceError("profile_authorization_required")
         if resume_date is None:
+            if preferences is not None:
+                raise SourceError("preferences_require_direct_resume")
             manifest = load_manifest(path)
         else:
             manifest = ProfileManifest(
+                preferences=preferences if preferences is not None else CandidatePreferences(),
                 taxonomy_version=taxonomy.version, taxonomy_fingerprint=taxonomy.fingerprint,
                 documents=[dict(document_id="resume", asset_type="resume", path=path.name,
                                 source_ref="local-resume", captured_at=resume_date.isoformat()+"T00:00:00Z")])

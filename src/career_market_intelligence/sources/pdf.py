@@ -14,6 +14,8 @@ from pydantic import ValidationError
 from career_market_intelligence.domain.models import DocumentReceipt, VacancyInput, digest
 from career_market_intelligence.sources.adapters import MAX_FILE_BYTES, Page, RawRow, SourceError
 from career_market_intelligence.sources.hh_metadata import hh_metadata
+from .card_metadata import dream_fields, fill_missing, habr_fields, hh_fields, only_print_margins
+from career_market_intelligence.sources.registry import NAMES, external_printed_card
 from career_market_intelligence.sources.pdf_reader import (
     MAX_BYTES, NORMALIZATION_VERSION, PDFText, parser_version, read_pdf,
 )
@@ -44,6 +46,7 @@ class PDFFileAdapter:
         self.source = source
         self.reader = reader
         self.input_digest: str | None = None
+        self.transform = None
         self._rows: list | None = None
         self._parsed: OrderedDict[str, PDFText] = OrderedDict()
 
@@ -108,8 +111,14 @@ class PDFFileAdapter:
         try:
             if not stat.S_ISREG(selected.stat().st_mode):
                 return reject("pdf_not_regular_file")
-            with selected.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
+            if self.transform is not None:
+                from .pdf_corpus import read_stable_pdf
+                raw = read_stable_pdf(selected)
+            else:
+                with selected.open("rb") as stream:
+                    raw = stream.read(MAX_BYTES + 1)
+        except SourceError as exc:
+            return reject(exc.code)
         except (OSError, ValueError):
             return reject("pdf_unreadable")
         if len(raw) > MAX_BYTES:
@@ -134,20 +143,45 @@ class PDFFileAdapter:
             return reject(parsed.error, "partial" if receipt.pages_text else "error")
         if not parsed.pages or parsed.pages_total != len(parsed.pages) or receipt.pages_text != len(parsed.pages):
             return reject("pdf_incomplete_pages", "partial")
+        if self.source == NAMES["hh"] and external_printed_card(parsed.pages[0]):
+            return reject("pdf_external_source_mismatch")
         # Page-local spans are exact offsets into normalized description.
         # Keep repeating headers/footers rather than deleting potentially meaningful text.
-        description = "\n\n".join(parsed.pages)
+        pages = parsed.pages
+        extra = {}
+        if self.transform is not None:
+            try:
+                pages, fields, extra = self.transform(parsed, metadata)
+                metadata.update(fields)
+                receipt.config_fingerprint = digest([parsed.fingerprint, "external-card-v1", self.source])
+            except SourceError as exc:
+                return reject(exc.code, "unknown")
+        description = "\n\n".join(pages)
         receipt.text_sha256 = digest(description)
         spans = []
         start = 0
-        for number, page in enumerate(parsed.pages, 1):
+        for number, page in enumerate(pages, 1):
             spans.append({"page": number, "start": start, "end": start + len(page)})
             start += len(page) + 2
         provenance = {"raw_sha256": receipt.raw_sha256, "parser": parsed.parser,
-                      "config_fingerprint": parsed.fingerprint,
-                      "normalization_version": NORMALIZATION_VERSION, "page_spans": spans,
-                      "repeated_boundaries": repeated_boundaries(parsed.pages, spans)}
-        if parsed.plain_characters is not None:
+                      "config_fingerprint": receipt.config_fingerprint,
+                      "normalization_version": ("external-card-v1/" + NORMALIZATION_VERSION
+                                                if self.transform is not None else NORMALIZATION_VERSION), "page_spans": spans,
+                      "repeated_boundaries": repeated_boundaries(pages, spans), **extra}
+        if self.source == NAMES["hh"] and only_print_margins(parsed.pages):
+            return reject("pdf_only_print_margins", "partial")
+        if self.source == NAMES["habr_career"]:
+            fill_missing(metadata, habr_fields(parsed.pages[0]))
+        elif self.source == NAMES["dreamjob"] and self.transform is not None:
+            fill_missing(metadata, dream_fields(parsed.pages[0], metadata["title"]))
+            fill_missing(metadata, {"published_date": extra["external"]["published_date"]})
+        elif self.source == NAMES["hh"]:
+            fill_missing(metadata, hh_fields(parsed.pages[0], metadata["title"]))
+            if parsed.plain_characters is None:
+                fields = hh_metadata(parsed, metadata["title"])
+                fields.pop("registry")
+                fill_missing(metadata, fields)
+        if parsed.plain_characters is not None and self.transform is None and self.source == NAMES["hh"]:
             fields = hh_metadata(parsed, metadata["title"])
             provenance["registry"] = fields.pop("registry")
             metadata.update(fields)

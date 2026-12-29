@@ -43,3 +43,7 @@ dist/
 *.sqlite3-*
 /docs/local_environment.md
 /archive/
+
+.venv-native/
+/generated_images/
+CMI-local-links.json

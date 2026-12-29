@@ -19,6 +19,7 @@ from career_market_intelligence.extraction.core import ExtractionError, validate
 from career_market_intelligence.extraction.constraints import duration_months
 from career_market_intelligence.profile.models import AssetType, GapResult, MatchResult, ProfileSnapshot, PreferenceConstraint
 from career_market_intelligence.sources.adapters import SourceError
+from .work_format import work_format_result
 
 RUBRIC_VERSION = "profile-match-v5"
 INDEX_VERSION = "local-bm25-v2"
@@ -246,9 +247,13 @@ def _plan_from_gaps(gaps: dict) -> dict:
 
 
 def constraint_result(c: PreferenceConstraint, v: Vacancy, roles: RoleAssessment) -> dict:
-    if c.field=="salary":
+    if c.field == "work_format":
+        status, reason = work_format_result(v.payload.work_format, c.allowed)
+    elif c.field=="salary":
         p=v.payload
-        if not p.currency or p.currency!=c.currency or p.gross_net!=c.gross_net:
+        if p.salary_period not in (None, "month"):
+            status,reason="unknown","salary_period_not_comparable"
+        elif not p.currency or p.currency!=c.currency or p.gross_net!=c.gross_net:
             status,reason="unknown","salary_units_not_comparable"
         elif p.salary_max is not None and p.salary_max<c.salary_floor:
             status,reason="fail","salary_max_below_floor"
@@ -420,6 +425,8 @@ def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id,
               and (e.valid_until is None or as_of <= e.valid_until)]
     terms = ({e.skill_id for e in active if e.assertion == "positive"}
              - {e.skill_id for e in active if e.assertion == "negative"})
+    from .publications import publication_claims, publication_requirements
+    papers = publication_claims(profile, as_of)
     proof_terms = sorted(terms)
     # A private, ephemeral query against an ephemeral market index; no market cache mutation.
     scores=bm25_scores({cid:v.payload.description for cid,(v,_) in vacancies.items()}," ".join(proof_terms))
@@ -442,6 +449,11 @@ def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id,
             unknown.append({"reason":"no_unconditional_must_have","requirement_level":"unknown"})
         if report.get("mode") == "offline_bundle":
             unknown.extend(_unresolved_experience(v.payload.description, evidence_by_id[cid]))
+        publication_checks = publication_requirements(v, papers)
+        for check in publication_checks:
+            if check["level"] != "preferred":
+                unknown.append(dict(reason="unverified_publication", requirement_level=check["level"],
+                                    requirement_span=check["requirement_span"]))
         must_unknown=any(x["status"]=="unknown" for x in must) or any(x.get("requirement_level")!="preferred" for x in unknown)
         if hard_fail:
             disposition="excluded_hard_constraint"
@@ -457,6 +469,7 @@ def match_vacancies(profile: ProfileSnapshot, report, vacancies, evidence_by_id,
                         "source_url":v.payload.source_url,"disposition":disposition,
                         "hard_constraint_results":hard,"preference_matches":soft,"must_have_evidence":must,
                         "unknowns":unknown,"preferred_skill_evidence":preferred,
+                        "publication_checks":publication_checks,
                         "lexical_score":scores[cid],
                         "rank_rationale":{**_overlap(must, preferred, terms),
                                           "covered_must_have_groups":sum(x["status"]=="covered" for x in must),
@@ -548,3 +561,34 @@ def profile_report(profile, report, vacancies, evidence, *, target_asset, as_of,
             for x in row["unknowns"] if x.get("reason") == "unresolved_experience"]
         row["resume_actions"] = _resume_actions(row)
     return {**gaps, **result, **_plan_from_gaps(gaps)}
+
+
+def load_market_union(db: Path, run_ids: list[str]):
+    """Combine validated role/source snapshots without multiplying shared vacancies."""
+    if not run_ids:
+        raise SourceError("market_extraction_run_not_found")
+    keys = ("taxonomy_version", "taxonomy_fingerprint", "role_rubric_fingerprint", "mode", "model_version")
+    meta, versions, statuses, records, evidence, roles = {}, {}, defaultdict(set), {}, {}, set()
+    for rid in sorted(set(run_ids)):
+        report, batch, items = load_market_report(db, rid)
+        current = {k:report.get(k) for k in keys}
+        if meta and meta != current:
+            raise SourceError("incompatible_market_runs")
+        meta = current
+        roles.add(report["query"]["role"])
+        for item in report["vacancies"]:
+            cid = item["canonical_id"]
+            if versions.setdefault(cid, item["version"]) != item["version"]:
+                raise SourceError("conflicting_market_version")
+            statuses[cid].add(item["status"])
+        for cid, record in batch.items():
+            if cid in records and (records[cid] != record or items[cid] != evidence[cid]):
+                raise SourceError("conflicting_market_evidence")
+            records[cid], evidence[cid] = record, items[cid]
+    n = len(records)
+    counts = {s:sum(s in flags for flags in statuses.values()) for s in ("error", "unknown", "not_processed")}
+    counts.update(unique=len(versions), processed=n, errors=counts.pop("error"))
+    ids = sorted(set(run_ids))
+    return dict(meta, run_id=digest(ids), run_ids=ids, denominator=n, counts=counts,
+                query={"role":" · ".join(sorted(roles))}, skills=frequencies(evidence, n),
+                requirement_breakdown=requirement_breakdown(evidence, n)), records, evidence

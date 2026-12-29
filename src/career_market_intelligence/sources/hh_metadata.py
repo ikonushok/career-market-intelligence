@@ -13,7 +13,7 @@ _MAX_HEADER_LINES = 8
 _MAX_HEADER_CHARS = 1600
 _MAX_TITLE_CHARS = 500
 _COMPANY = ", работа в компании "
-_FORMAT = re.compile(r"(?:работа на месте работодателя|удал[её]нно|гибрид|разъездной)(?:,\s*(?:удал[её]нно|гибрид|разъездной))*", re.I)
+_FORMAT = re.compile(r"(?:работа на месте работодателя|удал[её]нно|гибрид|разъездной(?: формат)?)(?:,\s*(?:удал[её]нно|гибрид|разъездной(?: формат)?))*", re.I)
 
 
 def _printed_title(page: str, pdf_title: str | None) -> tuple[str | None, int]:
@@ -60,7 +60,7 @@ def hh_metadata(parsed: PDFText, reviewed_title: str) -> dict:
     title = header if header else reviewed_title
     company = title.partition(_COMPANY)[2].strip() if header else ""
     location = conditions = None
-    for line in lines[consumed:consumed + 11]:
+    for i, line in enumerate(lines[consumed:consumed + 14], consumed):
         if line.startswith(("Обязанности", "Описание вакансии", "Требования", "https://")):
             break
         place = re.fullmatch(r"Где работать\s+(.+)", line)
@@ -69,6 +69,10 @@ def hh_metadata(parsed: PDFText, reviewed_title: str) -> dict:
         terms = re.fullmatch(r"Условия\s+(.+)", line)
         if terms and (location or header):
             conditions = terms[1]
+            if conditions.endswith(("·", ",")) and i + 1 < len(lines):
+                combined = conditions + " " + lines[i+1]
+                if _FORMAT.fullmatch(combined.split("·")[-1].strip()):
+                    conditions = combined
             break
     parts = [piece.strip() for piece in (conditions or "").split("·")]
     return {
