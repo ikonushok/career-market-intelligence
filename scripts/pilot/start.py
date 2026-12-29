@@ -8,6 +8,10 @@ import venv
 
 
 def main():
+    # Windows runners and redirected terminals can default to a non-Cyrillic code page.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     if not (3, 11) <= sys.version_info[:2] <= (3, 14):
         raise SystemExit("Требуется Python 3.11–3.14.")
     root = Path(__file__).resolve().parent
@@ -26,17 +30,17 @@ def main():
     if not exe.exists() or not stamp.exists() or stamp.read_text() != fingerprint:
         print("Подготовка CMI. Для установки зависимостей может понадобиться интернет.", flush=True)
         venv.create(env, with_pip=True)
-        subprocess.run([exe, "-I", "-m", "pip", "install", "--disable-pip-version-check",
+        subprocess.run([exe, "-I", "-X", "utf8", "-m", "pip", "install", "--disable-pip-version-check",
                         "--only-binary=:all:", "-c", root / "requirements.txt",
                         str(wheel) + ("[local-inference]" if with_model else "")], check=True)
-        subprocess.run([exe, "-I", "-m", "pip", "check"], check=True)
+        subprocess.run([exe, "-I", "-X", "utf8", "-m", "pip", "check"], check=True)
         stamp.write_text(fingerprint)
     if sys.argv[1:] == ["--check"]:
-        return subprocess.call([exe, "-I", "-c",
+        return subprocess.call([exe, "-I", "-X", "utf8", "-c",
             "from career_market_intelligence.interfaces.pilot import rules,server;"
             "server(rules()).server_close();"
             "print('CMI OK')"])
-    return subprocess.call([exe, "-I", "-m", "career_market_intelligence.interfaces.cli",
+    return subprocess.call([exe, "-I", "-X", "utf8", "-m", "career_market_intelligence.interfaces.cli",
                             "pilot", *sys.argv[1:]])
 
 

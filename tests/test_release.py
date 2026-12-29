@@ -158,3 +158,23 @@ class ReleaseTests(unittest.TestCase):
             (self.root / FILENAME).write_text(json.dumps({**index, "market_sha256":"stale"}))
             pilot.serve(no_browser=True)
             self.assertEqual(start.call_args.args[2], ())
+
+    def test_windows_bootstrap_with_redirected_legacy_stream(self):
+        import io
+        import runpy
+        import sys
+
+        installer = Path(__file__).resolve().parents[1] / "scripts/pilot/start.py"
+        start = self.root / "start.py"
+        start.write_bytes(installer.read_bytes())
+        (self.root / "SHA256SUMS").write_text("")
+        (self.root / "career_market_intelligence-test.whl").touch()
+        main = runpy.run_path(str(start))["main"]
+        with (io.TextIOWrapper(io.BytesIO(), encoding="cp1252") as stream,
+              patch.object(sys, "stdout", stream), patch.object(sys, "stderr", stream),
+              patch.object(sys, "argv", [str(start), "--check"]),
+              patch("venv.create", side_effect=OSError("stop before installing"))):
+            with self.assertRaisesRegex(OSError, "stop before installing"):
+                main()
+            stream.flush()
+            self.assertIn("Подготовка CMI", stream.buffer.getvalue().decode("utf-8"))
